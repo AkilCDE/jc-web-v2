@@ -2,12 +2,14 @@ from __future__ import annotations
 
 from flask import render_template, request, redirect, url_for, flash, jsonify
 from flask_login import login_required, current_user
-from sqlalchemy import or_
+from decimal import Decimal
+
+from sqlalchemy import case, func, or_
 
 from app.extensions import db
 from app.models.customer import Customer, Department
 from app.models.repair import Device
-from app.models.sales import Sale
+from app.models.sales import Sale, SalePayment
 from app.services.authz import roles_required
 from app.services.codes import generate_customer_code
 from app.services.guards import require_tech_can_view_details
@@ -95,45 +97,96 @@ def customer_detail(customer_id: int):
     
     customer = Customer.query.get_or_404(customer_id)
 
-    # Paginate repairs & sales on the detail page to avoid loading large histories
-    from app.services.pagination import get_page_args
+    # Each table has its own page counter (repairs_page / sales_page) so that
+    # paging through one does not reset the other. per_page is shared and
+    # driven by the selector in layouts/pagination.html.
     repairs_page = request.args.get('repairs_page', 1, type=int)
     sales_page = request.args.get('sales_page', 1, type=int)
+    per_page = request.args.get('per_page', 10, type=int)
+    if per_page is None or per_page < 1:
+        per_page = 10
+    per_page = min(per_page, 100)
 
-    repairs = Device.query.filter_by(customer_id=customer_id).order_by(Device.id.desc()).paginate(page=repairs_page, per_page=10, error_out=False)
+    repairs = (
+        Device.query.filter_by(customer_id=customer_id)
+        .order_by(Device.id.desc())
+        .paginate(page=repairs_page, per_page=per_page, error_out=False)
+    )
+    sales = (
+        Sale.query.filter_by(customer_id=customer_id)
+        .order_by(Sale.created_at.desc())
+        .paginate(page=sales_page, per_page=per_page, error_out=False)
+    )
 
-    # Calculate customer statistics (include sales)
-    total_repairs = repairs.total if getattr(repairs, 'total', None) is not None else len(repairs)
-    completed_repairs = len([r for r in (repairs.items if getattr(repairs, 'items', None) is not None else repairs) if r.status == "Completed"])
+    # ---- Customer statistics -------------------------------------------------
+    # Computed in SQL over ALL of the customer's records, not just the rows on
+    # the current page, so the figures do not change when paging through a
+    # customer who has more than one page of repairs/purchases.
+    def _dec(value) -> Decimal:
+        return Decimal(str(value if value is not None else 0))
 
-    # Repairs spending (sum over the paginated set only to keep computation cheap on detail page)
-    total_repairs_spent = sum((r.total_cost or 0) for r in (repairs.items if getattr(repairs, 'items', None) is not None else repairs))
-    repairs_balance = sum((r.balance_due or 0) for r in (repairs.items if getattr(repairs, 'items', None) is not None else repairs) if r.payment_status in ("Pending", "Partial"))
+    (
+        total_repairs,
+        completed_repairs,
+        pending_repairs,
+        total_repairs_spent,
+        repairs_balance,
+    ) = db.session.query(
+        func.count(Device.id),
+        func.coalesce(func.sum(case((Device.status == "Completed", 1), else_=0)), 0),
+        func.coalesce(func.sum(case((Device.status != "Completed", 1), else_=0)), 0),
+        func.coalesce(func.sum(Device.total_cost), 0),
+        func.coalesce(
+            func.sum(
+                case(
+                    (Device.payment_status.in_(("Pending", "Partial")), Device.balance_due),
+                    else_=0,
+                )
+            ),
+            0,
+        ),
+    ).filter(Device.customer_id == customer_id).one()
 
-    # Sales associated with this customer (paginated)
-    sales = Sale.query.filter_by(customer_id=customer_id).order_by(Sale.created_at.desc()).paginate(page=sales_page, per_page=10, error_out=False)
-    total_sales_spent = sum((s.total or 0) for s in (sales.items if getattr(sales, 'items', None) is not None else sales))
-    sales_balance = 0
-    for s in (sales.items if getattr(sales, 'items', None) is not None else sales):
-        paid = sum((p.amount or 0) for p in s.payments)
-        outstanding = (s.total or 0) - paid
-        if outstanding > 0 and s.status in ("PARTIAL", "DRAFT"):
+    total_sales_spent = db.session.query(
+        func.coalesce(func.sum(Sale.total), 0)
+    ).filter(Sale.customer_id == customer_id).scalar()
+
+    # Outstanding balance only matters for PARTIAL / DRAFT sales
+    paid_per_sale = (
+        db.session.query(
+            SalePayment.sale_id.label("sale_id"),
+            func.coalesce(func.sum(SalePayment.amount), 0).label("paid"),
+        )
+        .group_by(SalePayment.sale_id)
+        .subquery()
+    )
+    open_sales = (
+        db.session.query(Sale.total, func.coalesce(paid_per_sale.c.paid, 0))
+        .outerjoin(paid_per_sale, paid_per_sale.c.sale_id == Sale.id)
+        .filter(Sale.customer_id == customer_id, Sale.status.in_(("PARTIAL", "DRAFT")))
+        .all()
+    )
+    sales_balance = Decimal("0")
+    for sale_total, paid in open_sales:
+        outstanding = _dec(sale_total) - _dec(paid)
+        if outstanding > 0:
             sales_balance += outstanding
 
-    total_spent = total_repairs_spent + total_sales_spent
-    balance_due = repairs_balance + sales_balance
-    
+    total_spent = _dec(total_repairs_spent) + _dec(total_sales_spent)
+    balance_due = _dec(repairs_balance) + sales_balance
+
     return render_template(
         "customers/customer_detail.html",
         customer=customer,
         repairs=repairs,
         sales=sales,
         stats={
-            "total_repairs": total_repairs,
-            "completed_repairs": completed_repairs,
+            "total_repairs": int(total_repairs or 0),
+            "completed_repairs": int(completed_repairs or 0),
+            "pending_repairs": int(pending_repairs or 0),
             "total_spent": total_spent,
-            "balance_due": balance_due
-        }
+            "balance_due": balance_due,
+        },
     )
 
 

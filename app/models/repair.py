@@ -85,6 +85,11 @@ class Device(BaseModel, db.Model):
     technician_name_override = db.Column(db.String(100), nullable=True)
 
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, index=True)
+
+    def touch(self) -> None:
+        """Update the modification timestamp so this repair sorts to the top."""
+        self.updated_at = datetime.utcnow()
 
     # Relationships
     department = db.relationship("Department", back_populates="devices")

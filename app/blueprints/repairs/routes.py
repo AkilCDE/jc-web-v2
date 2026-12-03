@@ -82,8 +82,11 @@ def repairs():
             joinedload(Device.parts_used_rows).joinedload(RepairPartUsed.product)  # type: ignore[arg-type]
         )
 
-        # Paginate results
-        devices_pagination = query.order_by(Device.id.desc()).paginate(page=page, per_page=50, error_out=False)
+        # Paginate results (most recently updated repairs first)
+        devices_pagination = query.order_by(
+            db.func.coalesce(Device.updated_at, Device.created_at).desc(),
+            Device.id.desc()
+        ).paginate(page=page, per_page=50, error_out=False)
 
     except Exception as e:
         import logging
@@ -119,7 +122,10 @@ def repairs_search_api():
             (Customer.name.ilike(f"%{q}%")) |
             (Customer.business_name.ilike(f"%{q}%"))
         )
-        .order_by(Device.id.desc())
+        .order_by(
+            db.func.coalesce(Device.updated_at, Device.created_at).desc(),
+            Device.id.desc()
+        )
         .limit(limit)
         .all()
     )
@@ -196,6 +202,7 @@ def assign_technician(device_id: int):
     # Create new assignment
     assignment = DeviceAssignment(device_id=device_id, technician_id=technician.id)
     db.session.add(assignment)
+    device.touch()
     db.session.commit()
     
     return jsonify({
@@ -233,6 +240,7 @@ def remove_technician_assignment(device_id: int):
     assignment = DeviceAssignment.query.filter_by(device_id=device_id, completed_date=None).first()
     if assignment:
         db.session.delete(assignment)
+        device.touch()
         db.session.commit()
         return jsonify({
             "success": True,
@@ -580,6 +588,7 @@ def update_status(device_id: int):
     if new_status in ('Pulled out', 'Beyond repair') or costs_changed:
         recompute_repair_financials(device)
 
+    device.touch()
     db.session.commit()
 
     flash("Repair updated.", "success")
@@ -603,6 +612,7 @@ def claim_on_credit(device_id: int):
     device.is_archived = True
     device.actual_completion = date.today()
 
+    device.touch()
     db.session.commit()
     flash('Device released on credit. It will appear in the unpaid sales list.', 'success')
     return redirect(url_for('repairs.repair_detail', device_id=device.id))
@@ -634,6 +644,7 @@ def update_device_details(device_id: int):
     device.device_age = (request.form.get('device_age') or '').strip() or device.device_age
     device.accessories = (request.form.get('accessories') or '').strip() or device.accessories
 
+    device.touch()
     db.session.commit()
     flash('Device details updated.', 'success')
     return redirect(url_for('repairs.repair_detail', device_id=device.id))
@@ -663,6 +674,7 @@ def update_deposit(device_id: int):
         device.deposit_paid_at = datetime.now()
 
     recompute_repair_financials(device)
+    device.touch()
     db.session.commit()
 
     flash(f'Deposit updated to ₱{deposit_amount}.', 'success')
@@ -687,6 +699,7 @@ def update_technician_name(device_id: int):
 
     name = (name_raw or "").strip() or None
     device.technician_name_override = name
+    device.touch()
     db.session.commit()
 
     return jsonify({
@@ -748,6 +761,7 @@ def add_part_used(device_id: int):
 
     recompute_repair_financials(device)
 
+    device.touch()
     db.session.commit()
 
     # Return JSON for AJAX requests, redirect for form submits
@@ -831,6 +845,7 @@ def add_payment(device_id: int):
             logging.error(f"Error creating RepairPayment record: {str(e)}")
             # Continue — payment to Device is still recorded even if RepairPayment fails
 
+        device.touch()
         db.session.commit()
 
         if accepted < amount:
@@ -869,6 +884,7 @@ def add_payment(device_id: int):
             logging.error(f"Error creating RepairPayment record: {str(e)}")
             # Continue — payment to Device is still recorded even if RepairPayment fails
 
+        device.touch()
         db.session.commit()
 
         flash(f"Repair settled (marked as Paid) via {payment_method}. Deposit not modified.", "success")
@@ -935,6 +951,7 @@ def update_part_qty(device_id: int, part_id: int):
     
     recompute_repair_financials(device)
     
+    device.touch()
     db.session.commit()
     
     return jsonify({
@@ -981,6 +998,7 @@ def update_part_price(device_id: int, part_id: int):
     device.parts_cost = parts_total
 
     recompute_repair_financials(device)
+    device.touch()
     db.session.commit()
 
     return jsonify({
@@ -1055,6 +1073,7 @@ def delete_part(device_id: int, part_id: int):
     device.parts_cost = parts_total
 
     recompute_repair_financials(device)
+    device.touch()
     db.session.commit()
 
     if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json:
@@ -1092,6 +1111,7 @@ def revert_repair(device_id: int):
 
     # Recompute financials (will set balance_due and status accordingly) and persist
     recompute_repair_financials(device)
+    device.touch()
     db.session.commit()
 
     flash('Repair reverted to editable state — payment cleared. You can now edit parts and prices and accept new payments.', 'success')
@@ -1114,6 +1134,7 @@ def archive_repair(device_id: int):
         return redirect(url_for('repairs.repair_detail', device_id=device.id))
 
     device.is_archived = True
+    device.touch()
     db.session.commit()
 
     flash('Repair archived.', 'success')

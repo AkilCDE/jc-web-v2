@@ -164,3 +164,92 @@ def test_beyond_repair_behaves_like_pulled_out(app, logged_in_client):
         assert d2.total_cost == Decimal('0.00')
         assert d2.balance_due == Decimal('0.00')
         assert d2.payment_status == 'Paid'
+
+
+def test_repairs_list_sorted_by_most_recently_updated(app, logged_in_client):
+    """Any newly edited or updated repair should appear first at the top of Repairs Management."""
+    from datetime import datetime, timedelta
+    import uuid
+    from app.models.repair import Technician
+
+    client = logged_in_client
+    t_old = f"T-SORT-OLD-{uuid.uuid4().hex[:6]}"
+    t_mid = f"T-SORT-MID-{uuid.uuid4().hex[:6]}"
+    t_new = f"T-SORT-NEW-{uuid.uuid4().hex[:6]}"
+
+    base_time = datetime.utcnow() - timedelta(hours=2)
+    with app.app_context():
+        d_old = Device(
+            ticket_number=t_old,
+            customer_id=1,
+            device_type='laptop',
+            issue_description='old repair',
+            created_at=base_time,
+            updated_at=base_time,
+        )
+        d_mid = Device(
+            ticket_number=t_mid,
+            customer_id=1,
+            device_type='printer',
+            issue_description='mid repair',
+            created_at=base_time + timedelta(minutes=10),
+        )
+        d_new = Device(
+            ticket_number=t_new,
+            customer_id=1,
+            device_type='phone',
+            issue_description='new repair',
+            created_at=base_time + timedelta(minutes=20),
+            updated_at=base_time + timedelta(minutes=20),
+        )
+        tech = Technician(name=f"Tech-{uuid.uuid4().hex[:6]}", status="Available")
+        db.session.add_all([d_old, d_mid, d_new, tech])
+        db.session.commit()
+        old_id = d_old.id
+        mid_id = d_mid.id
+        new_id = d_new.id
+        tech_id = tech.id
+        # Force NULL updated_at in DB to verify fallback to created_at for legacy rows
+        db.session.execute(db.text("UPDATE device SET updated_at = NULL WHERE id = :id"), {"id": mid_id})
+        db.session.commit()
+
+    # Initially, newest is first: t_new -> t_mid -> t_old
+    rv = client.get('/repairs/')
+    assert rv.status_code == 200
+    body = rv.data.decode()
+    assert body.index(t_new) < body.index(t_mid) < body.index(t_old)
+
+    # Edit the oldest repair's details -> it should jump to the very top
+    resp = client.post(f'/repairs/{old_id}/update-details', data={
+        'device_type': 'laptop',
+        'brand': 'UpdatedBrand',
+        'model': 'UpdatedModel',
+        'issue_description': 'updated issue'
+    }, follow_redirects=True)
+    assert resp.status_code == 200
+
+    rv2 = client.get('/repairs/')
+    assert rv2.status_code == 200
+    body2 = rv2.data.decode()
+    assert body2.index(t_old) < body2.index(t_new) < body2.index(t_mid)
+
+    # Update the middle repair's status -> it should move ahead of t_old and t_new
+    resp2 = client.post(f'/repairs/{mid_id}/status', data={
+        'status': 'Diagnosing',
+        'technician_notes': 'checking board'
+    }, follow_redirects=True)
+    assert resp2.status_code == 200
+
+    rv3 = client.get('/repairs/')
+    assert rv3.status_code == 200
+    body3 = rv3.data.decode()
+    assert body3.index(t_mid) < body3.index(t_old) < body3.index(t_new)
+
+    # Assign technician to t_new -> t_new should jump back to the top
+    resp3 = client.post(f'/repairs/{new_id}/assign-technician', json={'technician_id': tech_id})
+    assert resp3.status_code == 200
+
+    rv4 = client.get('/repairs/')
+    assert rv4.status_code == 200
+    body4 = rv4.data.decode()
+    assert body4.index(t_new) < body4.index(t_mid) < body4.index(t_old)

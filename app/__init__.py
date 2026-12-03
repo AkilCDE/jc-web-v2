@@ -77,12 +77,15 @@ def create_app(config=None):
         from config import get_config
         config = get_config()
     
-    app.config.from_object(config)
-    
+    if isinstance(config, dict):
+        app.config.from_mapping(config)
+    else:
+        app.config.from_object(config)
+
     # Set database URI
     if hasattr(config, 'init_db_uri'):  # type: ignore
         app.config['SQLALCHEMY_DATABASE_URI'] = config.init_db_uri()  # type: ignore
-    else:
+    elif not app.config.get('SQLALCHEMY_DATABASE_URI'):
         # Fallback to development SQLite
         instance_path = os.path.join(project_root, 'instance')
         os.makedirs(instance_path, exist_ok=True)
@@ -374,5 +377,11 @@ def initialize_database():
             device_cols = [row[1] for row in conn.execute(text("PRAGMA table_info('device')")).fetchall()]
             if 'is_archived' not in device_cols:
                 conn.execute(text("ALTER TABLE device ADD COLUMN is_archived BOOLEAN DEFAULT 0 NOT NULL"))
+            if 'updated_at' not in device_cols:
+                conn.execute(text("ALTER TABLE device ADD COLUMN updated_at DATETIME"))
+                conn.execute(text(
+                    "UPDATE device SET updated_at = COALESCE(created_at, CURRENT_TIMESTAMP) "
+                    "WHERE updated_at IS NULL"
+                ))
     except Exception:
         pass

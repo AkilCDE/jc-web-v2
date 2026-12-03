@@ -1,4 +1,31 @@
-{# Reusable pagination partial - expects `pagination` variable in context #}
+{#
+  Reusable pagination partial.
+
+  Expects:
+    pagination  - a Flask-SQLAlchemy Pagination (or app.services.pagination.Pagination)
+  Optional:
+    page_param  - name of the query-string argument that holds the page number
+                  for THIS table (default: 'page'). Use a distinct name when a
+                  page shows more than one paginated table, e.g.
+                  {% set page_param = 'repairs_page' %}
+
+  Links are built from the current request's path parameters (request.view_args,
+  e.g. customer_id on /customers/<id>) plus every query-string argument that is
+  already present, so filters, the other table's page and per_page are all kept.
+  Building links from a hard-coded argument list previously raised a BuildError
+  (HTTP 500) on any route with a path parameter once a table had >1 page.
+#}
+{% set _pp = page_param|default('page') %}
+
+{% macro page_url(n, pp) -%}
+    {%- set args = {} -%}
+    {%- for k, v in request.args.items() if v != '' -%}
+        {%- set _ = args.update({k: v}) -%}
+    {%- endfor -%}
+    {%- set _ = args.update({pp: n}) -%}
+    {{- url_for(request.endpoint, **dict(args, **(request.view_args or {}))) -}}
+{%- endmacro %}
+
 {% if pagination and pagination.pages > 1 %}
 <nav class="d-flex justify-content-center align-items-center my-3" aria-label="Pagination">
     <div class="me-3 text-muted small">
@@ -11,10 +38,10 @@
         Showing {{ start }}–{{ end }} of {{ pagination.total }}
     </div>
 
-    {# Optional per-page selector - preserves other query params #}
+    {# Optional per-page selector - preserves other query params, resets this table to page 1 #}
     <form method="GET" class="me-3 d-flex align-items-center">
         {% for k, v in request.args.items() %}
-            {% if k != 'per_page' and k != 'page' %}
+            {% if k != 'per_page' and k != _pp %}
                 <input type="hidden" name="{{ k }}" value="{{ v }}">
             {% endif %}
         {% endfor %}
@@ -27,12 +54,8 @@
 
     <ul class="pagination mb-0">
         {% if pagination.has_prev %}
-        <li class="page-item">
-            <a class="page-link" href="{{ url_for(request.endpoint, page=1, q=request.args.get('q', ''), status=request.args.get('status', ''), archived=request.args.get('archived', ''), date_from=request.args.get('date_from', ''), date_to=request.args.get('date_to', '')) }}">First</a>
-        </li>
-        <li class="page-item">
-            <a class="page-link" href="{{ url_for(request.endpoint, page=pagination.prev_num, q=request.args.get('q', ''), status=request.args.get('status', ''), archived=request.args.get('archived', ''), date_from=request.args.get('date_from', ''), date_to=request.args.get('date_to', '')) }}">Previous</a>
-        </li>
+        <li class="page-item"><a class="page-link" href="{{ page_url(1, _pp) }}">First</a></li>
+        <li class="page-item"><a class="page-link" href="{{ page_url(pagination.prev_num, _pp) }}">Previous</a></li>
         {% else %}
         <li class="page-item disabled"><span class="page-link">First</span></li>
         <li class="page-item disabled"><span class="page-link">Previous</span></li>
@@ -43,7 +66,7 @@
                 {% if p == pagination.page %}
                 <li class="page-item active" aria-current="page"><span class="page-link">{{ p }}</span></li>
                 {% else %}
-                <li class="page-item"><a class="page-link" href="{{ url_for(request.endpoint, page=p, q=request.args.get('q', ''), status=request.args.get('status', ''), archived=request.args.get('archived', ''), date_from=request.args.get('date_from', ''), date_to=request.args.get('date_to', '')) }}">{{ p }}</a></li>
+                <li class="page-item"><a class="page-link" href="{{ page_url(p, _pp) }}">{{ p }}</a></li>
                 {% endif %}
             {% else %}
                 <li class="page-item disabled"><span class="page-link">…</span></li>
@@ -51,12 +74,8 @@
         {% endfor %}
 
         {% if pagination.has_next %}
-        <li class="page-item">
-            <a class="page-link" href="{{ url_for(request.endpoint, page=pagination.next_num, q=request.args.get('q', ''), status=request.args.get('status', ''), archived=request.args.get('archived', ''), date_from=request.args.get('date_from', ''), date_to=request.args.get('date_to', '')) }}">Next</a>
-        </li>
-        <li class="page-item">
-            <a class="page-link" href="{{ url_for(request.endpoint, page=pagination.pages, q=request.args.get('q', ''), status=request.args.get('status', ''), archived=request.args.get('archived', ''), date_from=request.args.get('date_from', ''), date_to=request.args.get('date_to', '')) }}">Last</a>
-        </li>
+        <li class="page-item"><a class="page-link" href="{{ page_url(pagination.next_num, _pp) }}">Next</a></li>
+        <li class="page-item"><a class="page-link" href="{{ page_url(pagination.pages, _pp) }}">Last</a></li>
         {% else %}
         <li class="page-item disabled"><span class="page-link">Next</span></li>
         <li class="page-item disabled"><span class="page-link">Last</span></li>

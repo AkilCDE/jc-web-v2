@@ -236,7 +236,7 @@
             <i class="bi bi-wrench text-primary"></i> Repair History
         </h3>
         
-        {% if repairs %}
+        {% if repairs.total %}
         <div class="card border-0 shadow-sm">
             <div class="table-responsive">
                 <table class="table table-hover mb-0">
@@ -303,6 +303,7 @@
 
             {% if repairs.pages is defined %}
                 {% set pagination = repairs %}
+                {% set page_param = 'repairs_page' %}
                 {% include 'layouts/pagination.html' %}
             {% endif %}
         </div>
@@ -323,7 +324,7 @@
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h3 class="mb-0"><i class="bi bi-basket3 text-primary"></i> Purchase History</h3>
         </div>
-        {% if sales %}
+        {% if sales.total %}
         <div class="card border-0 shadow-sm">
             <div class="card-header bg-light border-0">
                 <div class="d-flex justify-content-between align-items-center">
@@ -372,10 +373,7 @@
                                 </span>
                             </td>
                             <td>
-                                {% set paid = 0 %}
-                                {% for p in s.payments %}
-                                    {% set paid = paid + (p.amount or 0) %}
-                                {% endfor %}
+                                {% set paid = s.payments|selectattr('amount')|map(attribute='amount')|sum %}
                                 {% set balance = (s.total or 0) - (paid or 0) %}
                                 <span class="{% if balance > 0 %}text-danger fw-bold{% else %}text-success{% endif %}">
                                     {{ balance|currency }}
@@ -401,6 +399,7 @@
 
             {% if sales.pages is defined %}
                 {% set pagination = sales %}
+                {% set page_param = 'sales_page' %}
                 {% include 'layouts/pagination.html' %}
             {% endif %}
         </div>
@@ -662,12 +661,11 @@ function setPurchaseData(saleId, invoiceNo) {
                         <li>Cannot be undone</li>
                     </ul>
                 </div>
-                {% if repairs %}
+                {% if stats.total_repairs %}
                 <p class="text-muted">
-                    <strong>This customer has {{ repairs.total if repairs.total is defined else repairs|length }} repair record(s).</strong>
-                    {% set pending = repairs|selectattr('status', 'ne', 'Completed')|list %}
-                    {% if pending %}
-                    <br><span class="text-danger">⚠️ {{ pending|length }} repair(s) are still pending.</span>
+                    <strong>This customer has {{ stats.total_repairs }} repair record(s).</strong>
+                    {% if stats.pending_repairs %}
+                    <br><span class="text-danger">⚠️ {{ stats.pending_repairs }} repair(s) are still pending.</span>
                     {% endif %}
                 </p>
                 {% endif %}
