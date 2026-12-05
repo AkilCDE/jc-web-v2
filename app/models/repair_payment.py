@@ -15,7 +15,7 @@ from app.models.repair import Device
 from app.models.user import User
 
 
-class RepairPayment(db.Model):
+class RepairPayment(BaseModel, db.Model):
     """
     Individual payment transaction for a repair.
     

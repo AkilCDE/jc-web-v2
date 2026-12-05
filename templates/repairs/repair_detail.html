@@ -12,15 +12,16 @@
             <p class="text-muted mb-0">
                 <strong>Customer:</strong> {{ device.owner.display_name }}
                 {% if device.owner and device.owner.business_name %}
-                  <span class="badge bg-light text-dark ms-2"><i class="bi bi-briefcase"></i> {{ device.owner.business_name }}</span>
+                <span class="badge bg-light text-dark ms-2"><i class="bi bi-briefcase"></i> {{
+                    device.owner.business_name }}</span>
                 {% endif %}<br>
                 <strong>Phone:</strong> {{ device.owner.phone }}<br>
                 {% if device.department %}
-                <strong>Department:</strong> 
+                <strong>Department:</strong>
                 <span class="badge bg-info">
                     <i class="bi bi-building"></i> {{ device.department.name }}
                     {% if device.department.contact_person %}
-                        ({{ device.department.contact_person }})
+                    ({{ device.department.contact_person }})
                     {% endif %}
                 </span><br>
                 {% endif %}
@@ -30,19 +31,20 @@
         <div class="text-end">
             <span class="badge bg-secondary me-2">{{ device.status }}</span>
             {% if device.priority == 'Emergency' %}
-                <span class="badge bg-danger">{{ device.priority }} Priority</span>
+            <span class="badge bg-danger">{{ device.priority }} Priority</span>
             {% elif device.priority == 'High' %}
-                <span class="badge bg-warning text-dark">{{ device.priority }} Priority</span>
+            <span class="badge bg-warning text-dark">{{ device.priority }} Priority</span>
             {% elif device.priority == 'Normal' %}
-                <span class="badge bg-info">{{ device.priority }} Priority</span>
+            <span class="badge bg-info">{{ device.priority }} Priority</span>
             {% else %}
-                <span class="badge bg-success">{{ device.priority }} Priority</span>
+            <span class="badge bg-success">{{ device.priority }} Priority</span>
             {% endif %}
         </div>
     </div>
 
     <div class="btn-group" role="group">
-        <a href="{% if back_url %}{{ back_url }}{% else %}{{ url_for('repairs.repairs') }}{% endif %}" class="btn btn-outline-secondary">
+        <a href="{% if back_url %}{{ back_url }}{% else %}{{ url_for('repairs.repairs') }}{% endif %}"
+            class="btn btn-outline-secondary">
             <i class="bi bi-arrow-left"></i> {% if back_url %}Back{% else %}Back to Repairs{% endif %}
         </a>
         <a href="{{ url_for('repairs.print_ticket', device_id=device.id) }}" class="btn btn-outline-primary">
@@ -51,23 +53,30 @@
         <a href="{{ url_for('repairs.print_receipt', device_id=device.id) }}" class="btn btn-outline-success">
             <i class="bi bi-receipt"></i> Print Receipt
         </a>
-        {% if device.status == 'Completed' and not device.is_archived and (current_user.role == 'ADMIN' or current_user.role in ['SALES','TECH']) %}
-        <form method="POST" action="{{ url_for('repairs.archive_repair', device_id=device.id) }}" style="display:inline; margin-left:6px;">
-            <button type="submit" class="btn btn-outline-secondary" onclick="return confirm('Archive this completed repair? This will hide it from the active list.');">
+        {% if device.status == 'Completed' and not device.is_archived and (current_user.role == 'ADMIN' or
+        current_user.role in ['SALES','TECH']) %}
+        <form method="POST" action="{{ url_for('repairs.archive_repair', device_id=device.id) }}"
+            style="display:inline; margin-left:6px;">
+            <button type="submit" class="btn btn-outline-secondary"
+                onclick="return confirm('Archive this completed repair? This will hide it from the active list.');">
                 <i class="bi bi-archive"></i> Archive
             </button>
         </form>
         {% endif %}
 
         {% if current_user.role == 'ADMIN' %}
-        <form method="POST" action="{{ url_for('repairs.delete_repair', device_id=device.id) }}" style="display:inline;">
-            <button type="submit" class="btn btn-outline-danger" onclick="return confirm('Delete this repair ticket? This will attempt to restore used parts to stock.');">
+        <form method="POST" action="{{ url_for('repairs.delete_repair', device_id=device.id) }}"
+            style="display:inline;">
+            <button type="submit" class="btn btn-outline-danger"
+                onclick="return confirm('Delete this repair ticket? This will attempt to restore used parts to stock.');">
                 <i class="bi bi-trash"></i> Delete
             </button>
         </form>
         {% if device.payment_status == 'Paid' or device.is_archived %}
-        <form method="POST" action="{{ url_for('repairs.revert_repair', device_id=device.id) }}" style="display:inline; margin-left:6px;">
-            <button type="submit" class="btn btn-outline-warning" onclick="return confirm('Revert this repair to editable state? This will allow editing parts and prices.');">
+        <form method="POST" action="{{ url_for('repairs.revert_repair', device_id=device.id) }}"
+            style="display:inline; margin-left:6px;">
+            <button type="submit" class="btn btn-outline-warning"
+                onclick="return confirm('Revert this repair to editable state? This will allow editing parts and prices.');">
                 <i class="bi bi-arrow-counterclockwise"></i> Revert to editable
             </button>
         </form>
@@ -88,13 +97,13 @@
                 <div class="alert alert-info mb-3" role="alert">
                     <i class="bi bi-building"></i> <strong>Department:</strong> {{ device.department.name }}
                     {% if device.department.contact_person %}
-                        <br><small><strong>Contact Person:</strong> {{ device.department.contact_person }}</small>
+                    <br><small><strong>Contact Person:</strong> {{ device.department.contact_person }}</small>
                     {% endif %}
                     {% if device.department.phone %}
-                        <br><small><strong>Phone:</strong> {{ device.department.phone }}</small>
+                    <br><small><strong>Phone:</strong> {{ device.department.phone }}</small>
                     {% endif %}
                     {% if device.department.email %}
-                        <br><small><strong>Email:</strong> {{ device.department.email }}</small>
+                    <br><small><strong>Email:</strong> {{ device.department.email }}</small>
                     {% endif %}
                 </div>
                 {% endif %}
@@ -109,13 +118,15 @@
                         <strong>Issue:</strong> {{ device.issue_description }}<br>
                         <strong>Symptoms:</strong> {{ device.symptoms or 'None' }}<br>
                         <strong>Device Age:</strong> {{ device.device_age or 'Not specified' }}<br>
-                        <strong>Warranty:</strong> {% if device.is_warranty_repair == 'yes' %}Yes{% elif device.is_warranty_repair == 'unsure' %}Unsure{% else %}No{% endif %}
+                        <strong>Warranty:</strong> {% if device.is_warranty_repair == 'yes' %}Yes{% elif
+                        device.is_warranty_repair == 'unsure' %}Unsure{% else %}No{% endif %}
                     </div>
                 </div>
 
                 {% if device.payment_status != 'Paid' and not device.is_archived %}
                 <!-- Toggle button to reveal inline edit form -->
-                <button class="btn btn-outline-primary mb-3" type="button" data-bs-toggle="collapse" data-bs-target="#editDeviceCollapse" aria-expanded="false" aria-controls="editDeviceCollapse">
+                <button class="btn btn-outline-primary mb-3" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#editDeviceCollapse" aria-expanded="false" aria-controls="editDeviceCollapse">
                     <i class="bi bi-pencil-square"></i> Edit device details
                 </button>
 
@@ -124,45 +135,56 @@
                         <div class="row g-2">
                             <div class="col-md-4">
                                 <label class="form-label">Device Type</label>
-                                <input name="device_type" class="form-control" value="{{ form_data.get('device_type') if form_data else device.device_type }}" required>
+                                <input name="device_type" class="form-control"
+                                    value="{{ form_data.get('device_type') if form_data else device.device_type }}"
+                                    required>
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label">Brand</label>
-                                <input name="brand" class="form-control" value="{{ form_data.get('brand') if form_data else (device.brand or '') }}">
+                                <input name="brand" class="form-control"
+                                    value="{{ form_data.get('brand') if form_data else (device.brand or '') }}">
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label">Model</label>
-                                <input name="model" class="form-control" value="{{ form_data.get('model') if form_data else (device.model or '') }}">
+                                <input name="model" class="form-control"
+                                    value="{{ form_data.get('model') if form_data else (device.model or '') }}">
                             </div>
 
                             <div class="col-md-6">
                                 <label class="form-label">Serial Number</label>
-                                <input name="serial_number" class="form-control" value="{{ form_data.get('serial_number') if form_data else (device.serial_number or '') }}">
+                                <input name="serial_number" class="form-control"
+                                    value="{{ form_data.get('serial_number') if form_data else (device.serial_number or '') }}">
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">Device Age</label>
-                                <input name="device_age" class="form-control" value="{{ form_data.get('device_age') if form_data else (device.device_age or '') }}">
+                                <input name="device_age" class="form-control"
+                                    value="{{ form_data.get('device_age') if form_data else (device.device_age or '') }}">
                             </div>
 
                             <div class="col-12">
                                 <label class="form-label">Issue Description</label>
-                                <textarea name="issue_description" class="form-control" rows="2">{{ form_data.get('issue_description') if form_data else (device.issue_description or '') }}</textarea>
+                                <textarea name="issue_description" class="form-control"
+                                    rows="2">{{ form_data.get('issue_description') if form_data else (device.issue_description or '') }}</textarea>
                             </div>
                             <div class="col-12">
                                 <label class="form-label">Accessories</label>
-                                <input name="accessories" class="form-control" value="{{ form_data.get('accessories') if form_data else (device.accessories or '') }}">
+                                <input name="accessories" class="form-control"
+                                    value="{{ form_data.get('accessories') if form_data else (device.accessories or '') }}">
                             </div>
                         </div>
 
                         <div class="mt-3">
                             <button type="submit" class="btn btn-primary">Save device details</button>
-                            <button type="button" class="btn btn-secondary ms-2" data-bs-toggle="collapse" data-bs-target="#editDeviceCollapse">Cancel</button>
+                            <button type="button" class="btn btn-secondary ms-2" data-bs-toggle="collapse"
+                                data-bs-target="#editDeviceCollapse">Cancel</button>
                         </div>
                     </form>
                 </div>
                 {% else %}
-                <button class="btn btn-outline-secondary mb-3" disabled title="Locked — revert to edit"><i class="bi bi-pencil-square"></i> Edit device details</button>
-                <div class="mt-3 text-muted small">Device details are locked while repair is Paid or archived. Use Revert to enable edits.</div>
+                <button class="btn btn-outline-secondary mb-3" disabled title="Locked — revert to edit"><i
+                        class="bi bi-pencil-square"></i> Edit device details</button>
+                <div class="mt-3 text-muted small">Device details are locked while repair is Paid or archived. Use
+                    Revert to enable edits.</div>
                 {% endif %}
 
                 {% if device.accessories %}
@@ -185,14 +207,31 @@
                         <div class="col-md-6">
                             <label for="status" class="form-label">Current Status</label>
                             <select class="form-select" id="status" name="status">
-                                <option value="Received" {% if (form_data and form_data.get('status') == 'Received') or (not form_data and device.status == 'Received') %}selected{% endif %}>Received - Initial intake</option>
-                                <option value="Diagnosing" {% if (form_data and form_data.get('status') == 'Diagnosing') or (not form_data and device.status == 'Diagnosing') %}selected{% endif %}>Diagnosing - Testing in progress</option>
-                                <option value="Repairing" {% if (form_data and form_data.get('status') == 'Repairing') or (not form_data and device.status == 'Repairing') %}selected{% endif %}>Repairing - Work in progress</option>
-                                <option value="Waiting Parts" {% if (form_data and form_data.get('status') == 'Waiting Parts') or (not form_data and device.status == 'Waiting Parts') %}selected{% endif %}>Waiting Parts - Parts on order</option>
-                                <option value="Ready" {% if (form_data and form_data.get('status') == 'Ready') or (not form_data and device.status == 'Ready') %}selected{% endif %}>Ready - Ready for pickup</option>
-                                <option value="Completed" {% if (form_data and form_data.get('status') == 'Completed') or (not form_data and device.status == 'Completed') %}selected{% endif %}>Completed - Customer collected</option>
-                                <option value="Beyond repair" {% if (form_data and form_data.get('status') == 'Beyond repair') or (not form_data and device.status == 'Beyond repair') %}selected{% endif %}>Beyond repair</option>
-                                <option value="Pulled out" {% if (form_data and form_data.get('status') == 'Pulled out') or (not form_data and device.status == 'Pulled out') %}selected{% endif %}>Pulled out - Customer took device (no charge)</option>
+                                <option value="Received" {% if (form_data and form_data.get('status')=='Received' ) or
+                                    (not form_data and device.status=='Received' ) %}selected{% endif %}>Received -
+                                    Initial intake</option>
+                                <option value="Diagnosing" {% if (form_data and form_data.get('status')=='Diagnosing' )
+                                    or (not form_data and device.status=='Diagnosing' ) %}selected{% endif %}>Diagnosing
+                                    - Testing in progress</option>
+                                <option value="Repairing" {% if (form_data and form_data.get('status')=='Repairing' ) or
+                                    (not form_data and device.status=='Repairing' ) %}selected{% endif %}>Repairing -
+                                    Work in progress</option>
+                                <option value="Waiting Parts" {% if (form_data and
+                                    form_data.get('status')=='Waiting Parts' ) or (not form_data and
+                                    device.status=='Waiting Parts' ) %}selected{% endif %}>Waiting Parts - Parts on
+                                    order</option>
+                                <option value="Ready" {% if (form_data and form_data.get('status')=='Ready' ) or (not
+                                    form_data and device.status=='Ready' ) %}selected{% endif %}>Ready - Ready for
+                                    pickup</option>
+                                <option value="Completed" {% if (form_data and form_data.get('status')=='Completed' ) or
+                                    (not form_data and device.status=='Completed' ) %}selected{% endif %}>Completed -
+                                    Customer collected</option>
+                                <option value="Beyond repair" {% if (form_data and
+                                    form_data.get('status')=='Beyond repair' ) or (not form_data and
+                                    device.status=='Beyond repair' ) %}selected{% endif %}>Beyond repair</option>
+                                <option value="Pulled out" {% if (form_data and form_data.get('status')=='Pulled out' )
+                                    or (not form_data and device.status=='Pulled out' ) %}selected{% endif %}>Pulled out
+                                    - Customer took device (no charge)</option>
                             </select>
                         </div>
                     </div>
@@ -200,23 +239,30 @@
                     <div class="row mb-3">
                         <div class="col-md-6">
                             <label for="diagnostic_fee" class="form-label">Diagnostic Fee (₱)</label>
-                            <input type="number" class="form-control" id="diagnostic_fee" name="diagnostic_fee" step="0.01" value="{{ form_data.get('diagnostic_fee') if form_data else (device.diagnostic_fee or 0) }}" placeholder="0.00">
+                            <input type="number" class="form-control" id="diagnostic_fee" name="diagnostic_fee"
+                                step="0.01"
+                                value="{{ form_data.get('diagnostic_fee') if form_data else (device.diagnostic_fee or 0) }}"
+                                placeholder="0.00">
                         </div>
                         <div class="col-md-6">
                             <label for="repair_cost" class="form-label">Repair/Labor Cost (₱)</label>
-                            <input type="number" class="form-control" id="repair_cost" name="repair_cost" step="0.01" value="{{ form_data.get('repair_cost') if form_data else (device.repair_cost or 0) }}" placeholder="0.00">
+                            <input type="number" class="form-control" id="repair_cost" name="repair_cost" step="0.01"
+                                value="{{ form_data.get('repair_cost') if form_data else (device.repair_cost or 0) }}"
+                                placeholder="0.00">
                         </div>
                     </div>
 
                     <div class="mb-3">
                         <label for="technician_notes" class="form-label">Technician Notes</label>
-                        <textarea class="form-control" id="technician_notes" name="technician_notes" rows="2" placeholder="Record findings, work done, or any issues">{{ form_data.get('technician_notes') if form_data else (device.technician_notes or '') }}</textarea>
+                        <textarea class="form-control" id="technician_notes" name="technician_notes" rows="2"
+                            placeholder="Record findings, work done, or any issues">{{ form_data.get('technician_notes') if form_data else (device.technician_notes or '') }}</textarea>
                         <small class="text-muted">Internal notes for reference</small>
                     </div>
 
                     <div class="mb-3">
                         <label for="solution_applied" class="form-label">Solution Applied</label>
-                        <textarea class="form-control" id="solution_applied" name="solution_applied" rows="2" placeholder="Describe the solution implemented">{{ form_data.get('solution_applied') if form_data else (device.solution_applied or '') }}</textarea>
+                        <textarea class="form-control" id="solution_applied" name="solution_applied" rows="2"
+                            placeholder="Describe the solution implemented">{{ form_data.get('solution_applied') if form_data else (device.solution_applied or '') }}</textarea>
                         <small class="text-muted">Summary of what was fixed</small>
                     </div>
 
@@ -253,20 +299,29 @@
                             <tr data-part-id="{{ part.id }}" data-qty="{{ part.qty }}" class="align-middle">
                                 <td><small class="text-muted">{{ part.product.name }}</small></td>
                                 <td class="text-center qty-display fw-bold">{{ part.qty }}</td>
-                                <td class="text-end price-cell {% if device.payment_status == 'Paid' or device.is_archived %}locked{% endif %}" {% if device.payment_status != 'Paid' and not device.is_archived %}data-editable="true"{% endif %} style="padding: 8px; border-radius: 4px;" title="{% if device.payment_status != 'Paid' and not device.is_archived %}Click to edit price{% else %}Locked from editing{% endif %}">
+                                <td class="text-end price-cell {% if device.payment_status == 'Paid' or device.is_archived %}locked{% endif %}"
+                                    {% if device.payment_status !='Paid' and not device.is_archived
+                                    %}data-editable="true" {% endif %} style="padding: 8px; border-radius: 4px;"
+                                    title="{% if device.payment_status != 'Paid' and not device.is_archived %}Click to edit price{% else %}Locked from editing{% endif %}">
                                     <span class="price-display fw-bold">{{ part.unit_price|currency }}</span>
                                     {% if device.payment_status != 'Paid' and not device.is_archived %}
-                                    <input type="number" class="form-control form-control-sm price-input" style="display:none; width:100px;" step="0.01" min="0" value="{{ part.unit_price }}">
+                                    <input type="number" class="form-control form-control-sm price-input"
+                                        style="display:none; width:100px;" step="0.01" min="0"
+                                        value="{{ part.unit_price }}">
                                     {% endif %}
                                 </td>
-                                <td class="text-end"><strong class="line-total-cell fs-6" style="color: #0d6efd;">{{ part.line_total|currency }}</strong></td>
+                                <td class="text-end"><strong class="line-total-cell fs-6" style="color: #0d6efd;">{{
+                                        part.line_total|currency }}</strong></td>
                                 <td class="text-center">
                                     {% if device.payment_status != 'Paid' and not device.is_archived %}
                                     <div class="btn-group btn-group-sm" role="group">
-                                        <button type="button" class="btn btn-outline-primary edit-qty-btn" data-part-id="{{ part.id }}" data-bs-toggle="modal" data-bs-target="#editQtyModal" title="Edit quantity">
+                                        <button type="button" class="btn btn-outline-primary edit-qty-btn"
+                                            data-part-id="{{ part.id }}" data-bs-toggle="modal"
+                                            data-bs-target="#editQtyModal" title="Edit quantity">
                                             <i class="bi bi-pencil"></i>
                                         </button>
-                                        <button type="button" class="btn btn-outline-danger delete-part-btn" data-part-id="{{ part.id }}" title="Remove part">
+                                        <button type="button" class="btn btn-outline-danger delete-part-btn"
+                                            data-part-id="{{ part.id }}" title="Remove part">
                                             <i class="bi bi-trash"></i>
                                         </button>
                                     </div>
@@ -293,21 +348,29 @@
                 </div>
                 {% endif %}
 
-                <form id="addPartForm" method="POST" action="{{ url_for('repairs.add_part_used', device_id=device.id) }}" class="mt-4">
+                <form id="addPartForm" method="POST"
+                    action="{{ url_for('repairs.add_part_used', device_id=device.id) }}" class="mt-4">
                     <div class="row">
                         <div class="col-md-6">
                             <label for="product_search" class="form-label">Search & Add Part</label>
-                            <input type="text" class="form-control mb-2" id="product_search" placeholder="Search by part name..." value="{{ form_data.get('product_search') if form_data else '' }}">
+                            <input type="text" class="form-control mb-2" id="product_search"
+                                placeholder="Search by part name..."
+                                value="{{ form_data.get('product_search') if form_data else '' }}">
                             <select class="form-select" id="product_id" name="product_id" required>
-                                <option value="" {% if not form_data or not form_data.get('product_id') %}selected{% endif %}>-- Select Product --</option>
+                                <option value="" {% if not form_data or not form_data.get('product_id') %}selected{%
+                                    endif %}>-- Select Product --</option>
                                 {% for product in products %}
-                                <option value="{{ product.id }}" data-name="{{ product.name|lower }}" {% if form_data and form_data.get('product_id') and form_data.get('product_id')|int == product.id %}selected{% endif %}>{{ product.name }} ({{ product.sell_price|currency }})</option>
+                                <option value="{{ product.id }}" data-name="{{ product.name|lower }}" {% if form_data
+                                    and form_data.get('product_id') and form_data.get('product_id')|int==product.id
+                                    %}selected{% endif %}>{{ product.name }} ({{ product.sell_price|currency }})
+                                </option>
                                 {% endfor %}
                             </select>
                         </div>
                         <div class="col-md-3">
                             <label for="qty" class="form-label">Quantity</label>
-                            <input type="number" class="form-control" id="qty" name="qty" min="1" value="{{ form_data.get('qty') if form_data else '1' }}" required>
+                            <input type="number" class="form-control" id="qty" name="qty" min="1"
+                                value="{{ form_data.get('qty') if form_data else '1' }}" required>
                         </div>
                         <div class="col-md-3 d-flex align-items-end">
                             <button type="submit" class="btn btn-success w-100">
@@ -336,9 +399,19 @@
                     <div class="col-6">Repair Cost:</div>
                     <div class="col-6 text-end fw-bold">{{ device.repair_cost|currency }}</div>
                 </div>
-                <div class="row mb-3">
+                <div class="row mb-2">
                     <div class="col-6">Parts Cost:</div>
                     <div class="col-6 text-end fw-bold">{{ device.parts_cost|currency }}</div>
+                </div>
+                <div id="financial-summary-parts" class="mb-3{% if not device.parts_used_rows %} d-none{% endif %}">
+                    {% for part in device.parts_used_rows %}
+                    <div class="row small text-muted mb-1 financial-part-item" data-part-id="{{ part.id }}">
+                        <div class="col-7 ps-3">
+                            • {{ part.product.name if part.product else 'Unknown Part' }}{% if part.qty and part.qty > 1 %} <span class="text-secondary">(x{{ part.qty }})</span>{% endif %}
+                        </div>
+                        <div class="col-5 text-end">{{ part.line_total|currency }}</div>
+                    </div>
+                    {% endfor %}
                 </div>
                 <hr>
                 <div class="row mb-2">
@@ -347,7 +420,9 @@
                 </div>
                 <div class="row mb-3">
                     <div class="col-6"><strong>Deposit Paid:</strong></div>
-                    <div class="col-6 text-end"><strong id="depositDisplay">{% if device.deposit_paid and device.deposit_paid > 0 %}{{ device.deposit_paid|currency }}{% else %}<em>None</em>{% endif %}</strong></div>
+                    <div class="col-6 text-end"><strong id="depositDisplay">{% if device.deposit_paid and
+                            device.deposit_paid > 0 %}{{ device.deposit_paid|currency }}{% else %}<em>None</em>{% endif
+                            %}</strong></div>
                 </div>
                 <hr>
                 <div class="row">
@@ -359,7 +434,8 @@
                     </div>
                 </div>
                 <div class="mt-2 text-center">
-                    <span class="badge bg-{% if device.payment_status == 'Paid' %}success{% elif device.payment_status == 'Partial' %}warning{% else %}danger{% endif %}">
+                    <span
+                        class="badge bg-{% if device.payment_status == 'Paid' %}success{% elif device.payment_status == 'Partial' %}warning{% else %}danger{% endif %}">
                         {{ device.payment_status }}
                     </span>
                 </div>
@@ -376,14 +452,15 @@
                 {% set assignment = device.assignments[0] if device.assignments else None %}
                 <div id="technician-display">
                     {% if assignment %}
-                        <div class="alert alert-info mb-3">
-                            <strong>{{ assignment.technician.name }}</strong>
-                            {% if assignment.technician.specialty %}<br><small>{{ assignment.technician.specialty }}</small>{% endif %}
-                        </div>
+                    <div class="alert alert-info mb-3">
+                        <strong>{{ assignment.technician.name }}</strong>
+                        {% if assignment.technician.specialty %}<br><small>{{ assignment.technician.specialty
+                            }}</small>{% endif %}
+                    </div>
                     {% else %}
-                        <div class="alert alert-secondary mb-3">
-                            <small>No technician assigned</small>
-                        </div>
+                    <div class="alert alert-secondary mb-3">
+                        <small>No technician assigned</small>
+                    </div>
                     {% endif %}
                 </div>
                 <div class="mb-3">
@@ -391,7 +468,8 @@
                     <select class="form-select" id="technician-select">
                         <option value="">-- No Technician --</option>
                         {% for tech in technicians %}
-                        <option value="{{ tech.id }}" {% if assignment and assignment.technician.id == tech.id %}selected{% endif %}>
+                        <option value="{{ tech.id }}" {% if assignment and assignment.technician.id==tech.id
+                            %}selected{% endif %}>
                             {{ tech.name }}{% if tech.specialty %} ({{ tech.specialty }}){% endif %}
                         </option>
                         {% endfor %}
@@ -407,7 +485,8 @@
                     </button>
                     {% endif %}
                 </div>
-                <button type="button" class="btn btn-outline-secondary w-100 btn-sm mt-2" data-bs-toggle="modal" data-bs-target="#addTechnicianDetailModal">
+                <button type="button" class="btn btn-outline-secondary w-100 btn-sm mt-2" data-bs-toggle="modal"
+                    data-bs-target="#addTechnicianDetailModal">
                     <i class="bi bi-plus-circle"></i> Add Technician
                 </button>
             </div>
@@ -421,11 +500,16 @@
                 <h5 class="mb-0"><i class="bi bi-piggy-bank"></i> Add/Edit Deposit</h5>
             </div>
             <div class="card-body">
-                <form method="POST" action="{{ url_for('repairs.update_deposit', device_id=device.id) }}" id="depositForm">
+                <form method="POST" action="{{ url_for('repairs.update_deposit', device_id=device.id) }}"
+                    id="depositForm">
                     <div class="mb-3">
                         <label for="deposit_amount" class="form-label">Deposit Amount</label>
-                        <input type="number" class="form-control" id="deposit_amount" name="deposit_amount" step="0.01" min="0" value="{{ form_data.get('deposit_amount') if form_data else (device.deposit_paid or '0.00') }}" required>
-                        <small class="form-text text-muted">Current total cost: ₱{{ "%.2f"|format(device.total_cost) }}</small>
+                        <input type="number" class="form-control" id="deposit_amount" name="deposit_amount" step="0.01"
+                            min="0"
+                            value="{{ form_data.get('deposit_amount') if form_data else (device.deposit_paid or '0.00') }}"
+                            required>
+                        <small class="form-text text-muted">Current total cost: ₱{{ "%.2f"|format(device.total_cost)
+                            }}</small>
                     </div>
                     <button type="submit" class="btn btn-primary w-100">
                         <i class="bi bi-check-circle"></i> Save Deposit
@@ -445,22 +529,32 @@
                 <form method="POST" action="{{ url_for('repairs.add_payment', device_id=device.id) }}">
                     <div class="mb-3">
                         <label for="amount" class="form-label">Amount</label>
-                        <input type="number" class="form-control" id="amount" name="amount" step="0.01" min="0" value="{{ form_data.get('amount') if form_data else '' }}" required>
+                        <input type="number" class="form-control" id="amount" name="amount" step="0.01" min="0"
+                            value="{{ form_data.get('amount') if form_data else '' }}" required>
                     </div>
                     <div class="mb-3">
                         <label for="payment_method" class="form-label">Payment Method</label>
                         <select class="form-select" id="payment_method" name="payment_method">
-                            <option value="Cash" {% if form_data and form_data.get('payment_method') == 'Cash' %}selected{% endif %}>Cash</option>
-                            <option value="Card" {% if form_data and form_data.get('payment_method') == 'Card' %}selected{% endif %}>Card</option>
-                            <option value="Check" {% if form_data and form_data.get('payment_method') == 'Check' %}selected{% endif %}>Check</option>
-                            <option value="Bank Transfer" {% if form_data and form_data.get('payment_method') == 'Bank Transfer' %}selected{% endif %}>Bank Transfer</option>
-                            <option value="Credit" {% if form_data and form_data.get('payment_method') == 'Credit' %}selected{% endif %}>Credit</option>
+                            <option value="Cash" {% if form_data and form_data.get('payment_method')=='Cash'
+                                %}selected{% endif %}>Cash</option>
+                            <option value="Card" {% if form_data and form_data.get('payment_method')=='Card'
+                                %}selected{% endif %}>Card</option>
+                            <option value="Check" {% if form_data and form_data.get('payment_method')=='Check'
+                                %}selected{% endif %}>Check</option>
+                            <option value="Bank Transfer" {% if form_data and
+                                form_data.get('payment_method')=='Bank Transfer' %}selected{% endif %}>Bank Transfer
+                            </option>
+                            <option value="Credit" {% if form_data and form_data.get('payment_method')=='Credit'
+                                %}selected{% endif %}>Credit</option>
                         </select>
                     </div>
                     <div class="form-check mb-3">
-                        <input class="form-check-input" type="checkbox" id="apply_as_deposit" name="apply_as_deposit" value="yes" {% if form_data and form_data.get('apply_as_deposit') == 'yes' %}checked{% endif %}>
+                        <input class="form-check-input" type="checkbox" id="apply_as_deposit" name="apply_as_deposit"
+                            value="yes" {% if form_data and form_data.get('apply_as_deposit')=='yes' %}checked{% endif
+                            %}>
                         <input type="hidden" name="apply_as_deposit" value="no">
-                        <label class="form-check-label" for="apply_as_deposit">Apply payment as deposit (keep deposit record)</label>
+                        <label class="form-check-label" for="apply_as_deposit">Apply payment as deposit (keep deposit
+                            record)</label>
                     </div>
                     <button type="submit" class="btn btn-success w-100">
                         <i class="bi bi-check-circle"></i> Record Payment
@@ -470,7 +564,8 @@
                 <!-- Claim on credit (release without payment) -->
                 {% if not device.claimed_on_credit and device.balance_due > 0 %}
                 <form method="POST" action="{{ url_for('repairs.claim_on_credit', device_id=device.id) }}" class="mt-2">
-                    <button type="submit" class="btn btn-outline-warning w-100" onclick="return confirm('Release device on credit (customer takes device without paying now)?');">
+                    <button type="submit" class="btn btn-outline-warning w-100"
+                        onclick="return confirm('Release device on credit (customer takes device without paying now)?');">
                         <i class="bi bi-person-check"></i> Claim on credit (release unpaid)
                     </button>
                 </form>
@@ -497,10 +592,20 @@
                     {{ device.estimated_completion|datetimeformat }}
                 </div>
                 {% endif %}
-                {% if device.actual_completion %}
+                {% if device.released_at or device.actual_completion %}
                 <div class="mb-2">
-                    <strong>Completed Date:</strong><br>
+                    <strong>Date Released:</strong><br>
+                    {% if device.released_at %}
+                    {{ device.released_at|ph_datetimeformat('%Y-%m-%d %I:%M %p') }}
+                    {% else %}
                     {{ device.actual_completion|datetimeformat }}
+                    {% endif %}
+                </div>
+                {% endif %}
+                {% if device.updated_at %}
+                <div class="mb-2">
+                    <strong>Last Updated:</strong><br>
+                    {{ device.updated_at|ph_datetimeformat('%Y-%m-%d %I:%M %p') }}
                 </div>
                 {% endif %}
             </div>
@@ -509,179 +614,184 @@
 </div>
 
 <style>
-.price-cell[data-editable="true"] {
-    cursor: pointer;
-    background-color: #e7f1ff;
-}
+    .price-cell[data-editable="true"] {
+        cursor: pointer;
+        background-color: #e7f1ff;
+    }
 
-.price-cell.locked {
-    background-color: #f8f9fa;
-}
+    .price-cell.locked {
+        background-color: #f8f9fa;
+    }
+
+    .financial-part-item {
+        font-size: 0.78rem;
+        line-height: 1.25;
+    }
 </style>
 
 <script>
-document.addEventListener('DOMContentLoaded', function(){
-    // Product search functionality for Add Part form
-    const searchInput = document.getElementById('product_search');
-    const productSelect = document.getElementById('product_id');
+    document.addEventListener('DOMContentLoaded', function () {
+        // Product search functionality for Add Part form
+        const searchInput = document.getElementById('product_search');
+        const productSelect = document.getElementById('product_id');
 
-    if (searchInput && productSelect) {
-        // Helper to extract clean product name from option
-        function getCleanProductName(option) {
-            // Try to use data-name first
-            if (option.dataset.name) {
-                return option.dataset.name.toLowerCase();
+        if (searchInput && productSelect) {
+            // Helper to extract clean product name from option
+            function getCleanProductName(option) {
+                // Try to use data-name first
+                if (option.dataset.name) {
+                    return option.dataset.name.toLowerCase();
+                }
+                // Fall back to text content, but extract only the product name (before price)
+                const fullText = option.textContent;
+                const nameOnly = fullText.split('(')[0].trim().toLowerCase();
+                return nameOnly;
             }
-            // Fall back to text content, but extract only the product name (before price)
-            const fullText = option.textContent;
-            const nameOnly = fullText.split('(')[0].trim().toLowerCase();
-            return nameOnly;
-        }
 
-        searchInput.addEventListener('input', function(){
-            const searchTerm = this.value.toLowerCase().trim();
-            const options = productSelect.querySelectorAll('option');
+            searchInput.addEventListener('input', function () {
+                const searchTerm = this.value.toLowerCase().trim();
+                const options = productSelect.querySelectorAll('option');
 
-            if (!searchTerm) {
-                // Hide all options when search is empty (except default)
+                if (!searchTerm) {
+                    // Hide all options when search is empty (except default)
+                    options.forEach(option => {
+                        if (option.value === '') {
+                            option.style.display = '';
+                        } else {
+                            option.style.display = 'none';
+                        }
+                    });
+                    productSelect.size = 0;
+                    return;
+                }
+
+                // Only show products that match the search term
+                const optionsWithScores = [];
                 options.forEach(option => {
-                    if (option.value === '') {
-                        option.style.display = '';
-                    } else {
-                        option.style.display = 'none';
+                    if (option.value === '') return; // Skip default option
+
+                    const productName = getCleanProductName(option);
+
+                    // Check if search term appears anywhere in product name
+                    if (productName.includes(searchTerm)) {
+                        // Calculate match quality
+                        let score = 0;
+                        const words = productName.split(/\s+/);
+
+                        // Word starts with search term = highest priority
+                        if (words.some(word => word.startsWith(searchTerm))) {
+                            score = 100;
+                        }
+                        // Exact word match
+                        else if (words.some(word => word === searchTerm)) {
+                            score = 80;
+                        }
+                        // Substring match at start of name
+                        else if (productName.startsWith(searchTerm)) {
+                            score = 50;
+                        }
+                        // Substring match anywhere
+                        else {
+                            score = 25;
+                        }
+
+                        optionsWithScores.push({ option, score });
                     }
                 });
-                productSelect.size = 0;
-                return;
-            }
 
-            // Only show products that match the search term
-            const optionsWithScores = [];
-            options.forEach(option => {
-                if (option.value === '') return; // Skip default option
+                // Sort by score (highest first)
+                optionsWithScores.sort((a, b) => b.score - a.score);
 
-                const productName = getCleanProductName(option);
-                
-                // Check if search term appears anywhere in product name
-                if (productName.includes(searchTerm)) {
-                    // Calculate match quality
-                    let score = 0;
-                    const words = productName.split(/\s+/);
-                    
-                    // Word starts with search term = highest priority
-                    if (words.some(word => word.startsWith(searchTerm))) {
-                        score = 100;
-                    }
-                    // Exact word match
-                    else if (words.some(word => word === searchTerm)) {
-                        score = 80;
-                    }
-                    // Substring match at start of name
-                    else if (productName.startsWith(searchTerm)) {
-                        score = 50;
-                    }
-                    // Substring match anywhere
-                    else {
-                        score = 25;
-                    }
-                    
-                    optionsWithScores.push({ option, score });
+                // Hide all options first
+                options.forEach(option => {
+                    option.style.display = 'none';
+                });
+
+                // Show default option
+                const defaultOption = productSelect.querySelector('option[value=""]');
+                if (defaultOption) {
+                    defaultOption.style.display = '';
+                }
+
+                // Show only matching options
+                if (optionsWithScores.length > 0) {
+                    optionsWithScores.forEach(({ option }) => {
+                        option.style.display = '';
+                    });
+                    productSelect.size = Math.min(optionsWithScores.length + 1, 8);
+                } else {
+                    productSelect.size = 1; // Show empty dropdown for no matches
                 }
             });
 
-            // Sort by score (highest first)
-            optionsWithScores.sort((a, b) => b.score - a.score);
-
-            // Hide all options first
-            options.forEach(option => {
-                option.style.display = 'none';
+            // Reset dropdown size when clicking away
+            searchInput.addEventListener('blur', function () {
+                setTimeout(() => {
+                    productSelect.size = 0; // Reset to normal dropdown
+                }, 200);
             });
 
-            // Show default option
-            const defaultOption = productSelect.querySelector('option[value=""]');
-            if (defaultOption) {
-                defaultOption.style.display = '';
-            }
-
-            // Show only matching options
-            if (optionsWithScores.length > 0) {
-                optionsWithScores.forEach(({ option }) => {
-                    option.style.display = '';
-                });
-                productSelect.size = Math.min(optionsWithScores.length + 1, 8);
-            } else {
-                productSelect.size = 1; // Show empty dropdown for no matches
-            }
-        });
-
-        // Reset dropdown size when clicking away
-        searchInput.addEventListener('blur', function(){
-            setTimeout(() => {
-                productSelect.size = 0; // Reset to normal dropdown
-            }, 200);
-        });
-
-        // Clear search when select changes
-        productSelect.addEventListener('change', function(){
-            if (this.value) {
-                searchInput.value = '';
-                this.size = 0; // Reset dropdown size
-            }
-        });
-
-        // Allow typing to search in the select too
-        productSelect.addEventListener('keydown', function(e){
-            if (e.key.length === 1) {
-                searchInput.value += e.key.toLowerCase();
-                searchInput.dispatchEvent(new Event('input'));
-            }
-        });
-    }
-
-    // Make unit price editable in parts table
-// Handle adding parts via AJAX to update UI without full reload
-document.addEventListener('DOMContentLoaded', function(){
-    const addPartForm = document.getElementById('addPartForm');
-    if (!addPartForm) return;
-
-    addPartForm.addEventListener('submit', async function(e){
-        e.preventDefault();
-        const form = e.target;
-        const url = form.action;
-        const formData = new FormData(form);
-
-        try {
-            const res = await fetch(url, {
-                method: 'POST',
-                body: formData,
-                headers: {'X-Requested-With': 'XMLHttpRequest'}
+            // Clear search when select changes
+            productSelect.addEventListener('change', function () {
+                if (this.value) {
+                    searchInput.value = '';
+                    this.size = 0; // Reset dropdown size
+                }
             });
 
-            if (!res.ok) throw new Error('Server error');
-            const data = await res.json();
-            if (!data.success) throw new Error(data.message || 'Error adding part');
+            // Allow typing to search in the select too
+            productSelect.addEventListener('keydown', function (e) {
+                if (e.key.length === 1) {
+                    searchInput.value += e.key.toLowerCase();
+                    searchInput.dispatchEvent(new Event('input'));
+                }
+            });
+        }
 
-            // Scope to the parts card body (closest to the form)
-            const partsCardBody = form.closest('.card-body');
-            // Remove 'No parts added yet' text if present inside parts card
-            const noParts = partsCardBody.querySelector('p.text-muted');
-            if (noParts) noParts.remove();
+        // Make unit price editable in parts table
+        // Handle adding parts via AJAX to update UI without full reload
+        document.addEventListener('DOMContentLoaded', function () {
+            const addPartForm = document.getElementById('addPartForm');
+            if (!addPartForm) return;
 
-            // Append new row to parts table inside parts card
-            const tbody = partsCardBody.querySelector('.table-responsive table tbody');
-            if (tbody && data.part) {
-                const tr = document.createElement('tr');
-                tr.dataset.partId = data.part.id;
-                tr.dataset.qty = data.part.qty;
+            addPartForm.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const form = e.target;
+                const url = form.action;
+                const formData = new FormData(form);
 
-                tr.innerHTML = `
+                try {
+                    const res = await fetch(url, {
+                        method: 'POST',
+                        body: formData,
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                    });
+
+                    if (!res.ok) throw new Error('Server error');
+                    const data = await res.json();
+                    if (!data.success) throw new Error(data.message || 'Error adding part');
+
+                    // Scope to the parts card body (closest to the form)
+                    const partsCardBody = form.closest('.card-body');
+                    // Remove 'No parts added yet' text if present inside parts card
+                    const noParts = partsCardBody.querySelector('p.text-muted');
+                    if (noParts) noParts.remove();
+
+                    // Append new row to parts table inside parts card
+                    const tbody = partsCardBody.querySelector('.table-responsive table tbody');
+                    if (tbody && data.part) {
+                        const tr = document.createElement('tr');
+                        tr.dataset.partId = data.part.id;
+                        tr.dataset.qty = data.part.qty;
+
+                        tr.innerHTML = `
                     <td>${data.part.product_name}</td>
                     <td class="text-end qty-display">${data.part.qty}</td>
                     <td class="text-end price-cell" style="cursor: pointer; background-color: #f8f9fa; padding: 8px;" title="Click to edit price">
-                        <span class="price-display">₱${parseFloat(data.part.unit_price).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2})}</span>
+                        <span class="price-display">₱${parseFloat(data.part.unit_price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                         <input type="number" class="form-control form-control-sm price-input" style="display:none; width:100px;" step="0.01" min="0" value="${parseFloat(data.part.unit_price)}">
                     </td>
-                    <td class="text-end fw-bold line-total-cell">₱${parseFloat(data.part.line_total).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2})}</td>
+                    <td class="text-end fw-bold line-total-cell">₱${parseFloat(data.part.line_total).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                     <td class="text-center">
                         <button type="button" class="btn btn-sm btn-outline-primary edit-qty-btn" data-part-id="${data.part.id}" data-bs-toggle="modal" data-bs-target="#editQtyModal">
                             <i class="bi bi-pencil"></i> Edit Qty
@@ -689,406 +799,436 @@ document.addEventListener('DOMContentLoaded', function(){
                     </td>
                 `;
 
-                tbody.prepend(tr);
+                        tbody.prepend(tr);
 
-                // Attach price edit handlers for the new row (scoped)
-                const priceCell = tr.querySelector('.price-cell');
-                if (priceCell) {
-                    priceCell.addEventListener('click', function(){
-                        const display = this.querySelector('.price-display');
-                        const input = this.querySelector('.price-input');
-                        if (display) display.style.display = 'none';
-                        if (input) { input.style.display = 'block'; input.focus(); input.select(); }
-                    });
-                    const priceInput = tr.querySelector('.price-input');
-                    if (priceInput) {
-                        priceInput.addEventListener('blur', function(){ updateLineTotal(this); });
-                        priceInput.addEventListener('keypress', function(e){ if (e.key === 'Enter') updateLineTotal(this); });
+                        // Attach price edit handlers for the new row (scoped)
+                        const priceCell = tr.querySelector('.price-cell');
+                        if (priceCell) {
+                            priceCell.addEventListener('click', function () {
+                                const display = this.querySelector('.price-display');
+                                const input = this.querySelector('.price-input');
+                                if (display) display.style.display = 'none';
+                                if (input) { input.style.display = 'block'; input.focus(); input.select(); }
+                            });
+                            const priceInput = tr.querySelector('.price-input');
+                            if (priceInput) {
+                                priceInput.addEventListener('blur', function () { updateLineTotal(this); });
+                                priceInput.addEventListener('keypress', function (e) { if (e.key === 'Enter') updateLineTotal(this); });
+                            }
+                        }
                     }
+
+                    // Update financial summary
+                    updateFinancialSummary(data);
+
+                    // Reset form
+                    form.reset();
+                } catch (err) {
+                    alert('Error adding part: ' + err.message);
                 }
+            });
+        });
+        document.querySelectorAll('.price-cell').forEach(cell => {
+            // skip locked rows or cells without an editable input
+            if (cell.classList.contains('locked')) return;
+            const display = cell.querySelector('.price-display');
+            const input = cell.querySelector('.price-input');
+            if (!input) return;
+
+            cell.addEventListener('click', function () {
+                if (display && display.style.display !== 'none') {
+                    display.style.display = 'none';
+                    input.style.display = 'block';
+                    input.focus();
+                    input.select && input.select();
+                }
+            });
+
+            input.addEventListener('blur', function () {
+                updateLineTotal(this);
+            });
+            input.addEventListener('keypress', function (e) {
+                if (e.key === 'Enter') updateLineTotal(this);
+            });
+        });
+
+        function updateLineTotal(priceInput) {
+            const row = priceInput.closest('tr');
+            const qty = parseInt(row.dataset.qty);
+            const newPrice = parseFloat(priceInput.value);
+            if (isNaN(newPrice) || newPrice < 0) {
+                alert('Please enter a valid price');
+                return;
             }
 
-            // Update financial summary
-            updateFinancialSummary(data);
+            const partId = row.dataset.partId;
+            // Update backend with new price
+            (async () => {
+                try {
+                    const baseUrl = '{{ url_for("repairs.update_part_price", device_id=device.id, part_id=0) }}';
+                    const updateUrl = baseUrl.replace('/0/', `/${partId}/`);
+                    const formData = new FormData();
+                    formData.append('price', newPrice);
 
-            // Reset form
-            form.reset();
-        } catch (err) {
-            alert('Error adding part: ' + err.message);
+                    const res = await fetch(updateUrl, {
+                        method: 'POST',
+                        body: formData,
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                    });
+
+                    if (!res.ok) throw new Error('Server error');
+                    const data = await res.json();
+                    if (!data.success) throw new Error(data.message || 'Error');
+
+                    const lineTotalCell = row.querySelector('.line-total-cell');
+                    lineTotalCell.textContent = '₱' + parseFloat(data.line_total).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    const display = priceInput.previousElementSibling;
+                    display.textContent = '₱' + parseFloat(newPrice).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    display.style.display = 'block';
+                    priceInput.style.display = 'none';
+
+                    // Update financial summary
+                    updateFinancialSummary(data);
+                } catch (err) {
+                    alert('Error updating price: ' + err.message);
+                }
+            })();
         }
     });
-});
-    document.querySelectorAll('.price-cell').forEach(cell => {
-        // skip locked rows or cells without an editable input
-        if (cell.classList.contains('locked')) return;
-        const display = cell.querySelector('.price-display');
-        const input = cell.querySelector('.price-input');
-        if (!input) return;
-
-        cell.addEventListener('click', function(){
-            if (display && display.style.display !== 'none') {
-                display.style.display = 'none';
-                input.style.display = 'block';
-                input.focus();
-                input.select && input.select();
-            }
-        });
-
-        input.addEventListener('blur', function(){
-            updateLineTotal(this);
-        });
-        input.addEventListener('keypress', function(e){
-            if (e.key === 'Enter') updateLineTotal(this);
-        });
-    });
-
-    function updateLineTotal(priceInput){
-        const row = priceInput.closest('tr');
-        const qty = parseInt(row.dataset.qty);
-        const newPrice = parseFloat(priceInput.value);
-        if (isNaN(newPrice) || newPrice < 0) {
-            alert('Please enter a valid price');
-            return;
-        }
-
-        const partId = row.dataset.partId;
-        // Update backend with new price
-        (async () => {
-            try {
-                const baseUrl = '{{ url_for("repairs.update_part_price", device_id=device.id, part_id=0) }}';
-                const updateUrl = baseUrl.replace('/0/', `/${partId}/`);
-                const formData = new FormData();
-                formData.append('price', newPrice);
-
-                const res = await fetch(updateUrl, {
-                    method: 'POST',
-                    body: formData,
-                    headers: {'X-Requested-With': 'XMLHttpRequest'}
-                });
-
-                if (!res.ok) throw new Error('Server error');
-                const data = await res.json();
-                if (!data.success) throw new Error(data.message || 'Error');
-
-                const lineTotalCell = row.querySelector('.line-total-cell');
-                lineTotalCell.textContent = '₱' + parseFloat(data.line_total).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-                const display = priceInput.previousElementSibling;
-                display.textContent = '₱' + parseFloat(newPrice).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-                display.style.display = 'block';
-                priceInput.style.display = 'none';
-
-                // Update financial summary
-                updateFinancialSummary(data);
-            } catch (err) {
-                alert('Error updating price: ' + err.message);
-            }
-        })();
-    }
-});
 </script>
 
 <script>
-// Function to update financial summary sidebar
-function updateFinancialSummary(data) {
-    const formatCurrency = (value) => {
-        return '₱' + parseFloat(value).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-    };
+    // Function to update financial summary sidebar
+    function updateFinancialSummary(data) {
+        const formatCurrency = (value) => {
+            return '₱' + parseFloat(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        };
 
-    // Find the financial summary card by header text
-    const cards = document.querySelectorAll('.card');
-    let financialCard = null;
-    for (let card of cards) {
-        const header = card.querySelector('.card-header');
-        if (header && header.textContent && header.textContent.trim().includes('Financial Summary')) {
-            financialCard = card;
-            break;
-        }
-    }
-    if (!financialCard) return;
-
-    const cardBody = financialCard.querySelector('.card-body');
-
-    // Helper to find the value cell by left label text
-    function findValueCell(labelStartsWith) {
-        const rows = cardBody.querySelectorAll('.row');
-        for (let r of rows) {
-            const left = r.querySelector('div.col-6');
-            if (!left) continue;
-            if (left.textContent.trim().startsWith(labelStartsWith)) {
-                return r.querySelector('div.col-6:last-child');
+        // Find the financial summary card by header text
+        const cards = document.querySelectorAll('.card');
+        let financialCard = null;
+        for (let card of cards) {
+            const header = card.querySelector('.card-header');
+            if (header && header.textContent && header.textContent.trim().includes('Financial Summary')) {
+                financialCard = card;
+                break;
             }
         }
-        return null;
-    }
+        if (!financialCard) return;
 
-    const partsCell = findValueCell('Parts Cost');
-    if (partsCell) partsCell.textContent = formatCurrency(data.parts_cost);
+        const cardBody = financialCard.querySelector('.card-body');
 
-    const totalCell = findValueCell('Total Cost');
-    if (totalCell) {
-        const strong = totalCell.querySelector('strong');
-        if (strong) strong.textContent = formatCurrency(data.total_cost);
-        else totalCell.textContent = formatCurrency(data.total_cost);
-    }
+        // Helper to find the value cell by left label text
+        function findValueCell(labelStartsWith) {
+            const rows = cardBody.querySelectorAll('.row');
+            for (let r of rows) {
+                const left = r.querySelector('div.col-6');
+                if (!left) continue;
+                if (left.textContent.trim().startsWith(labelStartsWith)) {
+                    return r.querySelector('div.col-6:last-child');
+                }
+            }
+            return null;
+        }
 
-    const depositCell = findValueCell('Deposit Paid');
-    if (depositCell) {
-        const strong = depositCell.querySelector('strong');
-        if (strong) strong.textContent = formatCurrency(data.deposit_paid);
-        else depositCell.textContent = formatCurrency(data.deposit_paid);
-    }
+        const partsCell = findValueCell('Parts Cost');
+        if (partsCell) partsCell.textContent = formatCurrency(data.parts_cost);
 
-    const balanceCell = findValueCell('Balance Due');
-    if (balanceCell) {
-        const strong = balanceCell.querySelector('strong');
-        if (strong) {
-            strong.textContent = formatCurrency(data.balance_due);
-            strong.className = parseFloat(data.balance_due) > 0 ? 'text-danger' : 'text-success';
-        } else {
-            balanceCell.textContent = formatCurrency(data.balance_due);
-            balanceCell.className = parseFloat(data.balance_due) > 0 ? 'text-danger' : 'text-success';
+        // Update itemized parts list in Financial Summary
+        const partsListEl = document.getElementById('financial-summary-parts');
+        if (partsListEl && Array.isArray(data.parts)) {
+            partsListEl.innerHTML = '';
+            if (data.parts.length === 0) {
+                partsListEl.classList.add('d-none');
+            } else {
+                partsListEl.classList.remove('d-none');
+                data.parts.forEach(part => {
+                    const rowDiv = document.createElement('div');
+                    rowDiv.className = 'row small text-muted mb-1 financial-part-item';
+                    rowDiv.dataset.partId = part.id;
+
+                    const nameCol = document.createElement('div');
+                    nameCol.className = 'col-7 ps-3';
+                    const qtySuffix = part.qty && parseInt(part.qty, 10) > 1 ? ` (x${part.qty})` : '';
+                    nameCol.textContent = `• ${part.product_name || 'Unknown Part'}${qtySuffix}`;
+
+                    const priceCol = document.createElement('div');
+                    priceCol.className = 'col-5 text-end';
+                    priceCol.textContent = formatCurrency(part.line_total);
+
+                    rowDiv.appendChild(nameCol);
+                    rowDiv.appendChild(priceCol);
+                    partsListEl.appendChild(rowDiv);
+                });
+            }
+        }
+
+        const totalCell = findValueCell('Total Cost');
+        if (totalCell) {
+            const strong = totalCell.querySelector('strong');
+            if (strong) strong.textContent = formatCurrency(data.total_cost);
+            else totalCell.textContent = formatCurrency(data.total_cost);
+        }
+
+        const depositCell = findValueCell('Deposit Paid');
+        if (depositCell) {
+            const strong = depositCell.querySelector('strong');
+            if (strong) strong.textContent = formatCurrency(data.deposit_paid);
+            else depositCell.textContent = formatCurrency(data.deposit_paid);
+        }
+
+        const balanceCell = findValueCell('Balance Due');
+        if (balanceCell) {
+            const strong = balanceCell.querySelector('strong');
+            if (strong) {
+                strong.textContent = formatCurrency(data.balance_due);
+                strong.className = parseFloat(data.balance_due) > 0 ? 'text-danger' : 'text-success';
+            } else {
+                balanceCell.textContent = formatCurrency(data.balance_due);
+                balanceCell.className = parseFloat(data.balance_due) > 0 ? 'text-danger' : 'text-success';
+            }
+        }
+
+        // Update Payment Status Badge
+        const badgeContainer = financialCard.querySelector('.mt-2.text-center');
+        if (badgeContainer) {
+            const badgeClass = data.payment_status === 'Paid' ? 'bg-success' :
+                data.payment_status === 'Partial' ? 'bg-warning' : 'bg-danger';
+            badgeContainer.innerHTML = `<span class="badge ${badgeClass}">${data.payment_status}</span>`;
+        }
+
+        // If balance due is now 0 or less, hide the payment form
+        const paymentCard = Array.from(document.querySelectorAll('.card')).find(c => c.querySelector('.card-header') && c.querySelector('.card-header').textContent.includes('Record Payment'));
+        if (paymentCard) {
+            if (parseFloat(data.balance_due) <= 0) paymentCard.style.display = 'none';
+            else paymentCard.style.display = '';
         }
     }
-
-    // Update Payment Status Badge
-    const badgeContainer = financialCard.querySelector('.mt-2.text-center');
-    if (badgeContainer) {
-        const badgeClass = data.payment_status === 'Paid' ? 'bg-success' : 
-                          data.payment_status === 'Partial' ? 'bg-warning' : 'bg-danger';
-        badgeContainer.innerHTML = `<span class="badge ${badgeClass}">${data.payment_status}</span>`;
-    }
-
-    // If balance due is now 0 or less, hide the payment form
-    const paymentCard = Array.from(document.querySelectorAll('.card')).find(c => c.querySelector('.card-header') && c.querySelector('.card-header').textContent.includes('Record Payment'));
-    if (paymentCard) {
-        if (parseFloat(data.balance_due) <= 0) paymentCard.style.display = 'none';
-        else paymentCard.style.display = '';
-    }
-}
 </script>
 
 <!-- Modal for Editing Part Quantity -->
 <div class="modal fade" id="editQtyModal" tabindex="-1" aria-labelledby="editQtyModalLabel" aria-hidden="true">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title" id="editQtyModalLabel">Edit Part Quantity</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <form id="editQtyForm">
-        <div class="modal-body">
-          <div class="mb-3">
-            <label for="newQty" class="form-label">New Quantity</label>
-            <input type="number" class="form-control" id="newQty" name="qty" min="1" required>
-          </div>
-          <small class="text-muted">Changing the quantity will adjust stock levels accordingly.</small>
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editQtyModalLabel">Edit Part Quantity</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="editQtyForm">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="newQty" class="form-label">New Quantity</label>
+                        <input type="number" class="form-control" id="newQty" name="qty" min="1" required>
+                    </div>
+                    <small class="text-muted">Changing the quantity will adjust stock levels accordingly.</small>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Update Quantity</button>
+                </div>
+            </form>
         </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-primary">Update Quantity</button>
-        </div>
-      </form>
     </div>
-  </div>
 </div>
 
 <script>
-document.addEventListener('DOMContentLoaded', function(){
-    const editQtyModal = document.getElementById('editQtyModal');
-    const editQtyForm = document.getElementById('editQtyForm');
-    const newQtyInput = document.getElementById('newQty');
-    let currentPartId = null;
+    document.addEventListener('DOMContentLoaded', function () {
+        const editQtyModal = document.getElementById('editQtyModal');
+        const editQtyForm = document.getElementById('editQtyForm');
+        const newQtyInput = document.getElementById('newQty');
+        let currentPartId = null;
 
-    // Handle edit quantity button clicks
-    document.querySelectorAll('.edit-qty-btn').forEach(btn => {
-        btn.addEventListener('click', function(){
-            currentPartId = this.dataset.partId;
-            const row = document.querySelector(`tr[data-part-id="${currentPartId}"]`);
-            const currentQty = row.dataset.qty;
-            newQtyInput.value = currentQty;
-        });
-    });
-
-    // Handle form submission
-    editQtyForm.addEventListener('submit', async function(e){
-        e.preventDefault();
-        const newQty = parseInt(newQtyInput.value);
-        
-        if (!currentPartId || newQty <= 0) {
-            alert('Invalid quantity');
-            return;
-        }
-
-        try {
-            const formData = new FormData();
-            formData.append('qty', newQty);
-            
-            const baseUrl = '{{ url_for("repairs.update_part_qty", device_id=device.id, part_id=0) }}';
-            const updateUrl = baseUrl.replace('/0/', `/${currentPartId}/`);
-            
-            const res = await fetch(updateUrl, {
-                method: 'POST',
-                body: formData
+        // Handle edit quantity button clicks
+        document.querySelectorAll('.edit-qty-btn').forEach(btn => {
+            btn.addEventListener('click', function () {
+                currentPartId = this.dataset.partId;
+                const row = document.querySelector(`tr[data-part-id="${currentPartId}"]`);
+                const currentQty = row.dataset.qty;
+                newQtyInput.value = currentQty;
             });
-            
-            if (res.ok) {
-                const data = await res.json();
-                if (data.success) {
-                    // Update the row
-                    const row = document.querySelector(`tr[data-part-id="${currentPartId}"]`);
-                    row.dataset.qty = newQty;
-                    row.querySelector('.qty-display').textContent = newQty;
-                    row.querySelector('.line-total-cell').textContent = '₱' + parseFloat(data.line_total).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-                    
-                    // Update financial summary sidebar
-                    updateFinancialSummary(data);
-                    
-                    bootstrap.Modal.getInstance(editQtyModal).hide();
-
-                    // If there's still balance due, show payment card and prompt for payment
-                    if (parseFloat(data.balance_due) > 0) {
-                        const paymentCard = Array.from(document.querySelectorAll('.card')).find(c => c.querySelector('.card-header') && c.querySelector('.card-header').textContent.includes('Record Payment'));
-                        if (paymentCard) {
-                            paymentCard.style.display = '';
-                            // Scroll into view and focus amount input
-                            paymentCard.scrollIntoView({behavior: 'smooth', block: 'center'});
-                            const amt = paymentCard.querySelector('input[name="amount"]');
-                            const pm = paymentCard.querySelector('select[name="payment_method"]');
-                            if (amt) { amt.focus(); amt.value = parseFloat(data.balance_due).toFixed(2); }
-                            if (pm) { pm.focus(); }
-                        }
-                        alert('Quantity updated. Remaining balance detected — please record payment.');
-                    } else {
-                        alert('Quantity updated successfully!');
-                    }
-                } else {
-                    alert('Error: ' + data.message);
-                }
-            } else {
-                const json = await res.json().catch(()=>null);
-                alert('Error updating quantity: ' + (json && json.message ? json.message : res.statusText));
-            }
-        } catch (err) {
-            alert('Error: ' + err.message);
-        }
-    });
-
-    // Delete part handler (AJAX)
-    document.querySelectorAll('.delete-part-btn').forEach(btn => {
-        btn.addEventListener('click', async function(){
-            const partId = this.dataset.partId;
-            if (!confirm('Remove this part from the repair and restore stock?')) return;
-            try {
-                const baseUrl = '{{ url_for("repairs.delete_part", device_id=device.id, part_id=0) }}';
-                const delUrl = baseUrl.replace('/0/', `/${partId}/`);
-                const res = await fetch(delUrl, { method: 'POST', headers: {'X-Requested-With': 'XMLHttpRequest'} });
-                const data = await res.json();
-                if (!res.ok || !data.success) throw new Error(data.message || 'Server error');
-
-                // Remove row and update financials
-                const row = document.querySelector(`tr[data-part-id="${partId}"]`);
-                if (row) row.remove();
-                updateFinancialSummary(data);
-            } catch (err) {
-                alert('Error removing part: ' + err.message);
-            }
         });
-    });
 
-    // Technician assignment handling
-    const saveTechBtn = document.getElementById('save-technician-btn');
-    const removeTechBtn = document.getElementById('remove-technician-btn');
-    const techSelect = document.getElementById('technician-select');
-    
-    if (saveTechBtn && techSelect) {
-        saveTechBtn.addEventListener('click', async function(){
-            const technicianId = techSelect.value;
-            if (!technicianId) {
-                alert('Please select a technician');
+        // Handle form submission
+        editQtyForm.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const newQty = parseInt(newQtyInput.value);
+
+            if (!currentPartId || newQty <= 0) {
+                alert('Invalid quantity');
                 return;
             }
-            
-            saveTechBtn.disabled = true;
+
             try {
-                const res = await fetch('/repairs/{{ device.id }}/assign-technician', {
+                const formData = new FormData();
+                formData.append('qty', newQty);
+
+                const baseUrl = '{{ url_for("repairs.update_part_qty", device_id=device.id, part_id=0) }}';
+                const updateUrl = baseUrl.replace('/0/', `/${currentPartId}/`);
+
+                const res = await fetch(updateUrl, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ technician_id: technicianId })
+                    body: formData
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.success) {
+                        // Update the row
+                        const row = document.querySelector(`tr[data-part-id="${currentPartId}"]`);
+                        row.dataset.qty = newQty;
+                        row.querySelector('.qty-display').textContent = newQty;
+                        row.querySelector('.line-total-cell').textContent = '₱' + parseFloat(data.line_total).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+                        // Update financial summary sidebar
+                        updateFinancialSummary(data);
+
+                        bootstrap.Modal.getInstance(editQtyModal).hide();
+
+                        // If there's still balance due, show payment card and prompt for payment
+                        if (parseFloat(data.balance_due) > 0) {
+                            const paymentCard = Array.from(document.querySelectorAll('.card')).find(c => c.querySelector('.card-header') && c.querySelector('.card-header').textContent.includes('Record Payment'));
+                            if (paymentCard) {
+                                paymentCard.style.display = '';
+                                // Scroll into view and focus amount input
+                                paymentCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                const amt = paymentCard.querySelector('input[name="amount"]');
+                                const pm = paymentCard.querySelector('select[name="payment_method"]');
+                                if (amt) { amt.focus(); amt.value = parseFloat(data.balance_due).toFixed(2); }
+                                if (pm) { pm.focus(); }
+                            }
+                            alert('Quantity updated. Remaining balance detected — please record payment.');
+                        } else {
+                            alert('Quantity updated successfully!');
+                        }
+                    } else {
+                        alert('Error: ' + data.message);
+                    }
+                } else {
+                    const json = await res.json().catch(() => null);
+                    alert('Error updating quantity: ' + (json && json.message ? json.message : res.statusText));
+                }
+            } catch (err) {
+                alert('Error: ' + err.message);
+            }
+        });
+
+        // Delete part handler (AJAX)
+        document.querySelectorAll('.delete-part-btn').forEach(btn => {
+            btn.addEventListener('click', async function () {
+                const partId = this.dataset.partId;
+                if (!confirm('Remove this part from the repair and restore stock?')) return;
+                try {
+                    const baseUrl = '{{ url_for("repairs.delete_part", device_id=device.id, part_id=0) }}';
+                    const delUrl = baseUrl.replace('/0/', `/${partId}/`);
+                    const res = await fetch(delUrl, { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) throw new Error(data.message || 'Server error');
+
+                    // Remove row and update financials
+                    const row = document.querySelector(`tr[data-part-id="${partId}"]`);
+                    if (row) row.remove();
+                    updateFinancialSummary(data);
+                } catch (err) {
+                    alert('Error removing part: ' + err.message);
+                }
+            });
+        });
+
+        // Technician assignment handling
+        const saveTechBtn = document.getElementById('save-technician-btn');
+        const removeTechBtn = document.getElementById('remove-technician-btn');
+        const techSelect = document.getElementById('technician-select');
+
+        if (saveTechBtn && techSelect) {
+            saveTechBtn.addEventListener('click', async function () {
+                const technicianId = techSelect.value;
+                if (!technicianId) {
+                    alert('Please select a technician');
+                    return;
+                }
+
+                saveTechBtn.disabled = true;
+                try {
+                    const res = await fetch('/repairs/{{ device.id }}/assign-technician', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ technician_id: technicianId })
+                    });
+                    const json = await res.json();
+                    if (!json.success) {
+                        alert(json.message || 'Error assigning technician');
+                        saveTechBtn.disabled = false;
+                        return;
+                    }
+                    // Update display
+                    const techDisplay = document.getElementById('technician-display');
+                    if (techDisplay) {
+                        const selectedOption = techSelect.options[techSelect.selectedIndex];
+                        const techName = selectedOption.text;
+                        techDisplay.innerHTML = `<div class="alert alert-info mb-3"><strong>${techName}</strong></div>`;
+                    }
+
+                    // Show/update remove button
+                    if (!removeTechBtn && technicianId) {
+                        const btnsDiv = saveTechBtn.parentElement;
+                        const removeBtn = document.createElement('button');
+                        removeBtn.id = 'remove-technician-btn';
+                        removeBtn.type = 'button';
+                        removeBtn.className = 'btn btn-outline-danger btn-sm';
+                        removeBtn.innerHTML = '<i class="bi bi-trash"></i> Remove Assignment';
+                        btnsDiv.appendChild(removeBtn);
+                        removeBtn.addEventListener('click', removeTechnicianAssignment);
+                    }
+                    alert('Technician assigned successfully');
+                    saveTechBtn.disabled = false;
+                } catch (err) {
+                    console.error('Error:', err);
+                    alert('Error assigning technician');
+                    saveTechBtn.disabled = false;
+                }
+            });
+        }
+
+        if (removeTechBtn) {
+            removeTechBtn.addEventListener('click', removeTechnicianAssignment);
+        }
+
+        async function removeTechnicianAssignment() {
+            if (!confirm('Remove technician assignment from this repair?')) return;
+
+            try {
+                const res = await fetch('/repairs/{{ device.id }}/remove-technician-assignment', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
                 });
                 const json = await res.json();
                 if (!json.success) {
-                    alert(json.message || 'Error assigning technician');
-                    saveTechBtn.disabled = false;
+                    alert(json.message || 'Error removing assignment');
                     return;
                 }
                 // Update display
                 const techDisplay = document.getElementById('technician-display');
                 if (techDisplay) {
-                    const selectedOption = techSelect.options[techSelect.selectedIndex];
-                    const techName = selectedOption.text;
-                    techDisplay.innerHTML = `<div class="alert alert-info mb-3"><strong>${techName}</strong></div>`;
+                    techDisplay.innerHTML = `<div class="alert alert-secondary mb-3"><small>No technician assigned</small></div>`;
                 }
-                
-                // Show/update remove button
-                if (!removeTechBtn && technicianId) {
-                    const btnsDiv = saveTechBtn.parentElement;
-                    const removeBtn = document.createElement('button');
-                    removeBtn.id = 'remove-technician-btn';
-                    removeBtn.type = 'button';
-                    removeBtn.className = 'btn btn-outline-danger btn-sm';
-                    removeBtn.innerHTML = '<i class="bi bi-trash"></i> Remove Assignment';
-                    btnsDiv.appendChild(removeBtn);
-                    removeBtn.addEventListener('click', removeTechnicianAssignment);
-                }
-                alert('Technician assigned successfully');
-                saveTechBtn.disabled = false;
+
+                // Clear select and hide/remove the remove button
+                techSelect.value = '';
+                const removeBtn = document.getElementById('remove-technician-btn');
+                if (removeBtn) removeBtn.remove();
+
+                alert('Technician assignment removed');
             } catch (err) {
                 console.error('Error:', err);
-                alert('Error assigning technician');
-                saveTechBtn.disabled = false;
+                alert('Error removing assignment');
             }
-        });
-    }
-    
-    if (removeTechBtn) {
-        removeTechBtn.addEventListener('click', removeTechnicianAssignment);
-    }
-    
-    async function removeTechnicianAssignment() {
-        if (!confirm('Remove technician assignment from this repair?')) return;
-        
-        try {
-            const res = await fetch('/repairs/{{ device.id }}/remove-technician-assignment', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' }
-            });
-            const json = await res.json();
-            if (!json.success) {
-                alert(json.message || 'Error removing assignment');
-                return;
-            }
-            // Update display
-            const techDisplay = document.getElementById('technician-display');
-            if (techDisplay) {
-                techDisplay.innerHTML = `<div class="alert alert-secondary mb-3"><small>No technician assigned</small></div>`;
-            }
-            
-            // Clear select and hide/remove the remove button
-            techSelect.value = '';
-            const removeBtn = document.getElementById('remove-technician-btn');
-            if (removeBtn) removeBtn.remove();
-            
-            alert('Technician assignment removed');
-        } catch (err) {
-            console.error('Error:', err);
-            alert('Error removing assignment');
         }
-    }
-});
+    });
 </script>
 
 <!-- Modal for Adding Technician in Repair Detail -->
-<div class="modal fade" id="addTechnicianDetailModal" tabindex="-1" aria-labelledby="addTechnicianDetailModalLabel" aria-hidden="true">
+<div class="modal fade" id="addTechnicianDetailModal" tabindex="-1" aria-labelledby="addTechnicianDetailModalLabel"
+    aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header bg-light border-bottom">
@@ -1101,13 +1241,13 @@ document.addEventListener('DOMContentLoaded', function(){
                 <div id="add-tech-detail-alert" class="alert alert-danger" style="display:none;" role="alert"></div>
                 <div class="mb-3">
                     <label class="form-label fw-bold">Technician Name <span class="text-danger">*</span></label>
-                    <input type="text" id="new-technician-detail-name" class="form-control form-control-lg" 
-                           placeholder="e.g., John Smith">
+                    <input type="text" id="new-technician-detail-name" class="form-control form-control-lg"
+                        placeholder="e.g., John Smith">
                 </div>
                 <div class="mb-3">
                     <label class="form-label">Specialty (optional)</label>
-                    <input type="text" id="new-technician-detail-specialty" class="form-control" 
-                           placeholder="e.g., Laptops, Printers">
+                    <input type="text" id="new-technician-detail-specialty" class="form-control"
+                        placeholder="e.g., Laptops, Printers">
                 </div>
             </div>
             <div class="modal-footer">
@@ -1123,89 +1263,89 @@ document.addEventListener('DOMContentLoaded', function(){
 </div>
 
 <script>
-document.addEventListener('DOMContentLoaded', function(){
-    const addTechDetailBtn = document.getElementById('save-technician-detail-btn');
-    const modalEl = document.getElementById('addTechnicianDetailModal');
-    const techSelect = document.getElementById('technician-select');
-    const nameInput = document.getElementById('new-technician-detail-name');
-    const specialtyInput = document.getElementById('new-technician-detail-specialty');
-    const alertEl = document.getElementById('add-tech-detail-alert');
+    document.addEventListener('DOMContentLoaded', function () {
+        const addTechDetailBtn = document.getElementById('save-technician-detail-btn');
+        const modalEl = document.getElementById('addTechnicianDetailModal');
+        const techSelect = document.getElementById('technician-select');
+        const nameInput = document.getElementById('new-technician-detail-name');
+        const specialtyInput = document.getElementById('new-technician-detail-specialty');
+        const alertEl = document.getElementById('add-tech-detail-alert');
 
-    let bsModal = null;
-    if (modalEl && window.bootstrap) {
-        bsModal = new bootstrap.Modal(modalEl);
-    }
+        let bsModal = null;
+        if (modalEl && window.bootstrap) {
+            bsModal = new bootstrap.Modal(modalEl);
+        }
 
-    function showAlert(message) {
-        alertEl.textContent = message;
-        alertEl.style.display = 'block';
-    }
+        function showAlert(message) {
+            alertEl.textContent = message;
+            alertEl.style.display = 'block';
+        }
 
-    function hideAlert() {
-        alertEl.style.display = 'none';
-        alertEl.textContent = '';
-    }
+        function hideAlert() {
+            alertEl.style.display = 'none';
+            alertEl.textContent = '';
+        }
 
-    if (addTechDetailBtn) {
-        addTechDetailBtn.addEventListener('click', async function(e){
-            e.preventDefault();
-            hideAlert();
-            const name = (nameInput.value || '').trim();
-            if (!name) {
-                showAlert('Please enter a technician name.');
-                nameInput.focus();
-                return;
-            }
-            addTechDetailBtn.disabled = true;
-            try {
-                const res = await fetch('/repairs/technicians/add', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ 
-                        name: name,
-                        specialty: (specialtyInput.value || '').trim() || null
-                    })
-                });
-                const json = await res.json();
-                if (!json.success) {
-                    showAlert(json.message || 'Error adding technician.');
-                    addTechDetailBtn.disabled = false;
+        if (addTechDetailBtn) {
+            addTechDetailBtn.addEventListener('click', async function (e) {
+                e.preventDefault();
+                hideAlert();
+                const name = (nameInput.value || '').trim();
+                if (!name) {
+                    showAlert('Please enter a technician name.');
+                    nameInput.focus();
                     return;
                 }
-                const tech = json.technician;
-                // Add to select and select it
-                let opt = Array.from(techSelect.options).find(o => o.value === String(tech.id));
-                if (!opt) {
-                    opt = document.createElement('option');
-                    opt.value = tech.id;
-                    opt.textContent = tech.name + (tech.specialty ? ` (${tech.specialty})` : '');
-                    techSelect.appendChild(opt);
+                addTechDetailBtn.disabled = true;
+                try {
+                    const res = await fetch('/repairs/technicians/add', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            name: name,
+                            specialty: (specialtyInput.value || '').trim() || null
+                        })
+                    });
+                    const json = await res.json();
+                    if (!json.success) {
+                        showAlert(json.message || 'Error adding technician.');
+                        addTechDetailBtn.disabled = false;
+                        return;
+                    }
+                    const tech = json.technician;
+                    // Add to select and select it
+                    let opt = Array.from(techSelect.options).find(o => o.value === String(tech.id));
+                    if (!opt) {
+                        opt = document.createElement('option');
+                        opt.value = tech.id;
+                        opt.textContent = tech.name + (tech.specialty ? ` (${tech.specialty})` : '');
+                        techSelect.appendChild(opt);
+                    }
+                    techSelect.value = tech.id;
+                    techSelect.dispatchEvent(new Event('change'));
+                    bsModal.hide();
+                    nameInput.value = '';
+                    specialtyInput.value = '';
+                } catch (err) {
+                    console.error('Fetch error:', err);
+                    showAlert('Error adding technician. Please try again.');
+                    addTechDetailBtn.disabled = false;
                 }
-                techSelect.value = tech.id;
-                techSelect.dispatchEvent(new Event('change'));
-                bsModal.hide();
-                nameInput.value = '';
-                specialtyInput.value = '';
-            } catch (err) {
-                console.error('Fetch error:', err);
-                showAlert('Error adding technician. Please try again.');
+            });
+
+            // Submit on Enter
+            nameInput.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' && !addTechDetailBtn.disabled) {
+                    e.preventDefault();
+                    addTechDetailBtn.click();
+                }
+            });
+
+            // Re-enable button after modal closes
+            modalEl.addEventListener('hidden.bs.modal', function () {
                 addTechDetailBtn.disabled = false;
-            }
-        });
-
-        // Submit on Enter
-        nameInput.addEventListener('keydown', function(e){
-            if (e.key === 'Enter' && !addTechDetailBtn.disabled) {
-                e.preventDefault();
-                addTechDetailBtn.click();
-            }
-        });
-
-        // Re-enable button after modal closes
-        modalEl.addEventListener('hidden.bs.modal', function(){
-            addTechDetailBtn.disabled = false;
-        });
-    }
-});
+            });
+        }
+    });
 </script>
 {% endblock %}

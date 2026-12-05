@@ -190,13 +190,14 @@ def edit_user(user_id: int):
     user = User.query.get_or_404(user_id)
     
     # Prevent editing own role/status
-    is_self = (user.id == current_user.id) if current_user else False
+    current_user_id = getattr(current_user, "id", None)
+    is_self = (user.id == current_user_id) if current_user_id is not None else False
     
     if request.method == "POST":
         user.full_name = (request.form.get("full_name") or "").strip()
         
         # Only allow changing role/status if not editing self or if current user is ADMIN
-        if (not is_self) or (current_user and current_user.role == "ADMIN"):
+        if (not is_self) or (getattr(current_user, "role", None) == "ADMIN"):
             new_role = request.form.get("role", user.role)
             if new_role in ["ADMIN", "SALES", "TECH"]:
                 user.role = new_role

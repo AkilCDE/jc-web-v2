@@ -181,6 +181,19 @@ def create_app(config=None):
             value = datetime.combine(value, datetime.min.time())
         return value.strftime(fmt)
 
+    @app.template_filter('ph_datetimeformat')
+    def ph_datetimeformat_filter(value, fmt='%Y-%m-%d %I:%M %p'):
+        """Format a UTC naive/aware datetime in Philippines time (UTC+8)."""
+        from datetime import datetime, date, timezone, timedelta
+        if value is None:
+            return ''
+        if isinstance(value, date) and not isinstance(value, datetime):
+            return value.strftime('%Y-%m-%d')
+        ph_tz = timezone(timedelta(hours=8))
+        if value.tzinfo is None:
+            value = value.replace(tzinfo=timezone.utc)
+        return value.astimezone(ph_tz).strftime(fmt)
+
     @app.context_processor
     def inject_inventory_counts():
         """Provide low-stock count globally for the nav badge"""
@@ -379,9 +392,22 @@ def initialize_database():
                 conn.execute(text("ALTER TABLE device ADD COLUMN is_archived BOOLEAN DEFAULT 0 NOT NULL"))
             if 'updated_at' not in device_cols:
                 conn.execute(text("ALTER TABLE device ADD COLUMN updated_at DATETIME"))
-                conn.execute(text(
-                    "UPDATE device SET updated_at = COALESCE(created_at, CURRENT_TIMESTAMP) "
-                    "WHERE updated_at IS NULL"
-                ))
+                if 'created_at' in device_cols:
+                    conn.execute(text(
+                        "UPDATE device SET updated_at = COALESCE(created_at, CURRENT_TIMESTAMP) "
+                        "WHERE updated_at IS NULL"
+                    ))
+                else:
+                    conn.execute(text(
+                        "UPDATE device SET updated_at = CURRENT_TIMESTAMP "
+                        "WHERE updated_at IS NULL"
+                    ))
+            if 'released_at' not in device_cols:
+                conn.execute(text("ALTER TABLE device ADD COLUMN released_at DATETIME"))
+                if 'full_payment_at' in device_cols:
+                    conn.execute(text(
+                        "UPDATE device SET released_at = full_payment_at "
+                        "WHERE released_at IS NULL AND status = 'Completed' AND full_payment_at IS NOT NULL"
+                    ))
     except Exception:
         pass

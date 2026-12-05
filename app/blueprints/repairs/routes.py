@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from flask import render_template, request, redirect, url_for, flash, Response, jsonify
 import json
@@ -19,6 +19,38 @@ from app.services.stock import stock_out, StockError
 from app.services.guards import require_tech_can_view_details
 
 from . import repairs_bp
+
+
+def _ph_today() -> date:
+    """Return today's date in Philippines timezone (UTC+8)."""
+    return datetime.now(timezone(timedelta(hours=8))).date()
+
+
+def _sync_release_timestamps(device: Device) -> None:
+    """Update completion and release timestamps from the repair's status."""
+    if device.status == "Completed":
+        device.actual_completion = _ph_today()
+        device.released_at = datetime.utcnow()
+    elif device.status == "Pulled out":
+        device.actual_completion = None
+        device.released_at = datetime.utcnow()
+    else:
+        device.actual_completion = None
+        device.released_at = None
+
+
+def _serialize_repair_parts(device: Device) -> list[dict[str, object]]:
+    """Return serialized parts (name, qty, unit price, line total) for Financial Summary updates."""
+    return [
+        {
+            "id": row.id,
+            "product_name": row.product.name if row.product else "Unknown Part",
+            "qty": row.qty,
+            "unit_price": str(row.unit_price),
+            "line_total": str(row.line_total),
+        }
+        for row in device.parts_used_rows
+    ]
 
 
 @repairs_bp.route("/")
@@ -502,6 +534,10 @@ def add_repair():
             d.parts_cost = Decimal('0.00')
             d.deposit_paid = Decimal('0.00')
 
+        if d.status in ("Completed", "Pulled out"):
+            d.is_archived = True
+            _sync_release_timestamps(d)
+
         recompute_repair_financials(d)
         db.session.add(d)
         db.session.commit()
@@ -573,8 +609,7 @@ def update_status(device_id: int):
     # Automatically archive Completed repairs and also archive when device is Pulled out;
     # unarchive if status changes away from Completed or Pulled out
     device.is_archived = (device.status in ("Completed", "Pulled out"))
-    if device.status == "Completed":
-        device.actual_completion = date.today()
+    _sync_release_timestamps(device)
 
     # Optional: update labor/diagnostic costs (unless charge_waived)
     if not device.charge_waived:
@@ -610,7 +645,7 @@ def claim_on_credit(device_id: int):
     # Mark as collected so it can be released to customer
     device.status = 'Completed'
     device.is_archived = True
-    device.actual_completion = date.today()
+    _sync_release_timestamps(device)
 
     device.touch()
     db.session.commit()
@@ -780,7 +815,8 @@ def add_part_used(device_id: int):
                 "qty": new_part.qty if new_part else qty,
                 "unit_price": str(new_part.unit_price) if new_part else str(unit_price),
                 "line_total": str(new_part.line_total) if new_part else str(line_total)
-            }
+            },
+            "parts": _serialize_repair_parts(device)
         })
     else:
         flash("Part added and stock deducted.", "success")
@@ -837,7 +873,7 @@ def add_payment(device_id: int):
                 amount=accepted,
                 method=payment_method or "Unknown",
                 paid_at=datetime.utcnow(),
-                recorded_by_user_id=current_user.id if current_user else None
+                recorded_by_user_id=getattr(current_user, "id", None)
             )
             db.session.add(repair_payment)
         except Exception as e:
@@ -876,7 +912,7 @@ def add_payment(device_id: int):
                 amount=amount,
                 method=payment_method or "Unknown",
                 paid_at=datetime.utcnow(),
-                recorded_by_user_id=current_user.id if current_user else None
+                recorded_by_user_id=getattr(current_user, "id", None)
             )
             db.session.add(repair_payment)
         except Exception as e:
@@ -961,7 +997,8 @@ def update_part_qty(device_id: int, part_id: int):
         "total_cost": str(device.total_cost),
         "balance_due": str(device.balance_due),
         "deposit_paid": str(device.deposit_paid),
-        "payment_status": device.payment_status
+        "payment_status": device.payment_status,
+        "parts": _serialize_repair_parts(device)
     })
 
 
@@ -1008,7 +1045,8 @@ def update_part_price(device_id: int, part_id: int):
         "total_cost": str(device.total_cost),
         "balance_due": str(device.balance_due),
         "deposit_paid": str(device.deposit_paid),
-        "payment_status": device.payment_status
+        "payment_status": device.payment_status,
+        "parts": _serialize_repair_parts(device)
     })
 
 
@@ -1084,7 +1122,8 @@ def delete_part(device_id: int, part_id: int):
             "total_cost": str(device.total_cost),
             "balance_due": str(device.balance_due),
             "deposit_paid": str(device.deposit_paid),
-            "payment_status": device.payment_status
+            "payment_status": device.payment_status,
+            "parts": _serialize_repair_parts(device)
         })
 
     flash('Part removed and stock restored (if applicable).', 'success')
@@ -1134,6 +1173,10 @@ def archive_repair(device_id: int):
         return redirect(url_for('repairs.repair_detail', device_id=device.id))
 
     device.is_archived = True
+    if device.actual_completion is None:
+        device.actual_completion = _ph_today()
+    if device.released_at is None:
+        device.released_at = datetime.utcnow()
     device.touch()
     db.session.commit()
 

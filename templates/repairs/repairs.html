@@ -17,45 +17,40 @@
             <span class="input-group-text bg-white border-end-0">
                 <i class="bi bi-search text-secondary"></i>
             </span>
-            <input type="text"
-                   id="repairs-search"
-                   name="q"
-                   class="form-control border-start-0"
-                   placeholder="Search by ticket, customer, company, or model..."
-                   value="{{ q or '' }}"
-                   autofocus
-                   autocomplete="off"
-                   aria-label="Search repairs by ticket, customer name, company, or model"
-                   hx-get="{{ url_for('repairs.repairs') }}"
-                   hx-trigger="keyup changed delay:500ms, search"
-                   hx-target=".table-responsive"
-                   hx-select=".table-responsive"
-                   hx-include="#repairs-status-filter, #repairs-date-from, #repairs-date-to, #show-archived"
-                   hx-push-url="true"
-                   style="font-size: 1rem;">
+            <input type="text" id="repairs-search" name="q" class="form-control border-start-0"
+                placeholder="Search by ticket, customer, company, or model..." value="{{ q or '' }}" autofocus
+                autocomplete="off" aria-label="Search repairs by ticket, customer name, company, or model"
+                hx-get="{{ url_for('repairs.repairs') }}" hx-trigger="keyup changed delay:500ms, search"
+                hx-target=".table-responsive" hx-select=".table-responsive"
+                hx-include="#repairs-status-filter, #repairs-date-from, #repairs-date-to, #show-archived"
+                hx-push-url="true" style="font-size: 1rem;">
         </div>
-        <div id="repairs-search-results" class="list-group position-absolute w-100" style="z-index: 1050; display: none; border-radius: 8px; margin-top: 2px;"></div>
+        <div id="repairs-search-results" class="list-group position-absolute w-100"
+            style="z-index: 1050; display: none; border-radius: 8px; margin-top: 2px;"></div>
     </div>
     <div class="col-md-2">
         <select id="repairs-status-filter" name="status" class="form-select" data-auto-submit="true">
             <option value="">All Active Statuses</option>
-            <option value="Received" {% if status == 'Received' %}selected{% endif %}>Received</option>
-            <option value="Diagnosing" {% if status == 'Diagnosing' %}selected{% endif %}>Diagnosing</option>
-            <option value="Repairing" {% if status == 'Repairing' %}selected{% endif %}>Repairing</option>
-            <option value="Waiting Parts" {% if status == 'Waiting Parts' %}selected{% endif %}>Waiting Parts</option>
-            <option value="Ready" {% if status == 'Ready' %}selected{% endif %}>Ready</option>
-            <option value="Completed" {% if status == 'Completed' %}selected{% endif %}>Completed</option>
+            <option value="Received" {% if status=='Received' %}selected{% endif %}>Received</option>
+            <option value="Diagnosing" {% if status=='Diagnosing' %}selected{% endif %}>Diagnosing</option>
+            <option value="Repairing" {% if status=='Repairing' %}selected{% endif %}>Repairing</option>
+            <option value="Waiting Parts" {% if status=='Waiting Parts' %}selected{% endif %}>Waiting Parts</option>
+            <option value="Ready" {% if status=='Ready' %}selected{% endif %}>Ready</option>
+            <option value="Completed" {% if status=='Completed' %}selected{% endif %}>Completed</option>
         </select>
         <div class="form-check mt-2">
-            <input class="form-check-input" type="checkbox" id="show-archived" name="archived" value="1" data-auto-submit="true" {% if request.args.get('archived') == '1' %}checked{% endif %}>
+            <input class="form-check-input" type="checkbox" id="show-archived" name="archived" value="1"
+                data-auto-submit="true" {% if request.args.get('archived')=='1' %}checked{% endif %}>
             <label class="form-check-label" for="show-archived">Show archived</label>
         </div>
     </div>
     <div class="col-md-2">
-        <input type="date" id="repairs-date-from" name="date_from" class="form-control" data-auto-submit="true" value="{{ date_from or '' }}">
+        <input type="date" id="repairs-date-from" name="date_from" class="form-control" data-auto-submit="true"
+            value="{{ date_from or '' }}">
     </div>
     <div class="col-md-2">
-        <input type="date" id="repairs-date-to" name="date_to" class="form-control" data-auto-submit="true" value="{{ date_to or '' }}">
+        <input type="date" id="repairs-date-to" name="date_to" class="form-control" data-auto-submit="true"
+            value="{{ date_to or '' }}">
     </div>
     <div class="col-md-2 d-grid">
         <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-search"></i> Search</button>
@@ -77,6 +72,7 @@
                                 <th>Priority</th>
                                 <th>Technician</th>
                                 <th>Received</th>
+                                <th>Released</th>
                                 <th>Total Cost</th>
                                 <th class="text-center">Department</th>
                                 <th>Actions</th>
@@ -86,14 +82,15 @@
                             {% for device in devices %}
                             <tr>
                                 <td>
-                                    <a href="{{ url_for('repairs.repair_detail', device_id=device.id) }}" class="text-decoration-none fw-bold">
+                                    <a href="{{ url_for('repairs.repair_detail', device_id=device.id) }}"
+                                        class="text-decoration-none fw-bold">
                                         {{ device.ticket_number }}
                                     </a>
                                 </td>
                                 <td>
                                     {{ device.owner.display_name }}
                                     {% if device.owner.business_name %}
-                                        <br><small class="text-muted">{{ device.owner.business_name }}</small>
+                                    <br><small class="text-muted">{{ device.owner.business_name }}</small>
                                     {% endif %}
                                 </td>
                                 <td>
@@ -107,45 +104,63 @@
                                 </td>
                                 <td>
                                     {% if device.priority == 'Emergency' %}
-                                        <span class="badge bg-danger">{{ device.priority }}</span>
+                                    <span class="badge bg-danger">{{ device.priority }}</span>
                                     {% elif device.priority == 'High' %}
-                                        <span class="badge bg-warning text-dark">{{ device.priority }}</span>
+                                    <span class="badge bg-warning text-dark">{{ device.priority }}</span>
                                     {% elif device.priority == 'Normal' %}
-                                        <span class="badge bg-info">{{ device.priority }}</span>
+                                    <span class="badge bg-info">{{ device.priority }}</span>
                                     {% else %}
-                                        <span class="badge bg-success">{{ device.priority }}</span>
+                                    <span class="badge bg-success">{{ device.priority }}</span>
                                     {% endif %}
                                 </td>
                                 <td>
                                     {% set assignment = device.assignments[0] if device.assignments else None %}
                                     {% if assignment %}
-                                        <small class="text-muted">{{ assignment.technician.name }}</small>
+                                    <small class="text-muted">{{ assignment.technician.name }}</small>
                                     {% else %}
-                                        <small class="text-muted text-secondary">—</small>
+                                    <small class="text-muted text-secondary">—</small>
                                     {% endif %}
                                 </td>
-                                <td>{{ device.received_date|datetimeformat }}</td>
+                                <td class="text-nowrap">
+                                    {{ device.received_date|datetimeformat }}
+                                    {% if device.updated_at %}
+                                    <br><small class="text-muted">Updated: {{
+                                        device.updated_at|ph_datetimeformat('%Y-%m-%d %I:%M %p') }}</small>
+                                    {% endif %}
+                                </td>
+                                <td class="text-nowrap">
+                                    {% if device.released_at %}
+                                    {{ device.released_at|ph_datetimeformat('%Y-%m-%d') }}<br>
+                                    <small class="text-muted">{{ device.released_at|ph_datetimeformat('%I:%M %p')
+                                        }}</small>
+                                    {% elif device.actual_completion %}
+                                    {{ device.actual_completion|datetimeformat }}
+                                    {% else %}
+                                    <span class="text-muted">—</span>
+                                    {% endif %}
+                                </td>
                                 <td><strong>{{ device.total_cost|currency }}</strong></td>
                                 <td class="text-center">
                                     {% if device.owner.customer_type in ['Business', 'Government'] %}
-                                        {% if device.department %}
-                                            <span class="badge bg-info">{{ device.department.name }}</span>
-                                        {% else %}
-                                            <span class="text-muted small">—</span>
-                                        {% endif %}
+                                    {% if device.department %}
+                                    <span class="badge bg-info">{{ device.department.name }}</span>
                                     {% else %}
-                                        <span class="opacity-0">—</span>
+                                    <span class="text-muted small">—</span>
+                                    {% endif %}
+                                    {% else %}
+                                    <span class="opacity-0">—</span>
                                     {% endif %}
                                 </td>
                                 <td>
-                                    <a href="{{ url_for('repairs.repair_detail', device_id=device.id) }}" class="btn btn-sm btn-outline-primary">
+                                    <a href="{{ url_for('repairs.repair_detail', device_id=device.id) }}"
+                                        class="btn btn-sm btn-outline-primary">
                                         <i class="bi bi-eye"></i> View
                                     </a>
                                 </td>
                             </tr>
                             {% else %}
                             <tr>
-                                <td colspan="10" class="text-center text-muted py-4">
+                                <td colspan="11" class="text-center text-muted py-4">
                                     <i class="bi bi-inbox" style="font-size: 2rem;"></i><br>
                                     No repair tickets found
                                 </td>
@@ -159,8 +174,8 @@
 
         {# Pagination controls for repairs list #}
         {% if devices.pages is defined %}
-            {% set pagination = devices %}
-            {% include 'layouts/pagination.html' %}
+        {% set pagination = devices %}
+        {% include 'layouts/pagination.html' %}
         {% endif %}
     </div>
 </div>
@@ -171,39 +186,39 @@
     .input-group-lg .form-control {
         padding: 0.75rem 1rem;
     }
-    
+
     .input-group-lg .input-group-text {
         padding: 0.75rem 1rem;
     }
-    
+
     .input-group-lg .btn {
         padding: 0.75rem 1.5rem;
         font-weight: 500;
     }
-    
+
     #repairs-search:focus {
         box-shadow: none;
         border-color: #dee2e6;
     }
-    
+
     /* Autocomplete dropdown styling */
     #repairs-search-results {
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
     }
-    
+
     #repairs-search-results .list-group-item {
         cursor: pointer;
         border: none;
         padding: 0.75rem 1rem;
         transition: all 0.15s ease;
     }
-    
+
     #repairs-search-results .list-group-item:hover {
         background-color: #f8f9fa;
         border-left: 3px solid #1e7f43;
         padding-left: calc(1rem - 3px);
     }
-    
+
     #repairs-search-results .list-group-item:focus {
         background-color: #e7f5ef;
         outline: none;
@@ -252,35 +267,35 @@
 {% block extra_js %}
 <script src="{{ url_for('static', filename='js/repairs_autocomplete.js') }}"></script>
 <script>
-// Auto-submit filter form when status, date, or archived checkbox changes
-document.addEventListener('DOMContentLoaded', function() {
-    const form = document.getElementById('repairs-filter-form');
-    const autoSubmitElements = document.querySelectorAll('[data-auto-submit="true"]');
-    
-    if (!form) return;
-    
-    // Add event listeners to auto-submit filters
-    autoSubmitElements.forEach(element => {
-        element.addEventListener('change', function() {
-            // Debounce rapid changes (e.g., date picker interactions)
-            clearTimeout(window.repairsFilterTimeout);
-            window.repairsFilterTimeout = setTimeout(() => {
-                form.submit();
-            }, 300);
+    // Auto-submit filter form when status, date, or archived checkbox changes
+    document.addEventListener('DOMContentLoaded', function () {
+        const form = document.getElementById('repairs-filter-form');
+        const autoSubmitElements = document.querySelectorAll('[data-auto-submit="true"]');
+
+        if (!form) return;
+
+        // Add event listeners to auto-submit filters
+        autoSubmitElements.forEach(element => {
+            element.addEventListener('change', function () {
+                // Debounce rapid changes (e.g., date picker interactions)
+                clearTimeout(window.repairsFilterTimeout);
+                window.repairsFilterTimeout = setTimeout(() => {
+                    form.submit();
+                }, 300);
+            });
         });
+
+        // Also allow manual search submission with Enter key
+        const searchInput = document.getElementById('repairs-search');
+        if (searchInput) {
+            searchInput.addEventListener('keypress', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    form.submit();
+                }
+            });
+        }
     });
-    
-    // Also allow manual search submission with Enter key
-    const searchInput = document.getElementById('repairs-search');
-    if (searchInput) {
-        searchInput.addEventListener('keypress', function(e) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                form.submit();
-            }
-        });
-    }
-});
 </script>
 {% endblock %}
 

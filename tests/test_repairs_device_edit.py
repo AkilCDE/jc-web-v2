@@ -253,3 +253,58 @@ def test_repairs_list_sorted_by_most_recently_updated(app, logged_in_client):
     assert rv4.status_code == 200
     body4 = rv4.data.decode()
     assert body4.index(t_new) < body4.index(t_mid) < body4.index(t_old)
+
+
+def test_completed_repair_updates_release_date_and_displays_column(app, logged_in_client):
+    """Marking a repair Completed sets released_at/actual_completion and renders Date Released after Received."""
+    from datetime import datetime, timedelta, timezone
+    import uuid
+
+    client = logged_in_client
+    ticket = f"T-REL-{uuid.uuid4().hex[:6]}"
+    with app.app_context():
+        d = Device(
+            ticket_number=ticket,
+            customer_id=1,
+            device_type='printer',
+            issue_description='release date test',
+            status='Repairing',
+        )
+        db.session.add(d)
+        db.session.commit()
+        device_id = d.id
+        assert d.released_at is None
+        assert d.actual_completion is None
+
+    # Mark as Completed -> automatically records actual_completion and released_at
+    resp = client.post(f'/repairs/{device_id}/status', data={'status': 'Completed'}, follow_redirects=True)
+    assert resp.status_code == 200
+
+    ph_tz = timezone(timedelta(hours=8))
+    with app.app_context():
+        d2 = Device.query.get(device_id)
+        assert d2.status == 'Completed'
+        assert d2.released_at is not None
+        assert d2.actual_completion == datetime.now(ph_tz).date()
+        expected_date = d2.released_at.replace(tzinfo=timezone.utc).astimezone(ph_tz).strftime('%Y-%m-%d')
+        expected_time = d2.released_at.replace(tzinfo=timezone.utc).astimezone(ph_tz).strftime('%I:%M %p')
+
+    # Verify Date Released column appears after Received and displays the release date & time
+    rv = client.get('/repairs/?status=Completed')
+    assert rv.status_code == 200
+    html = rv.data.decode()
+    assert '<th>Received</th>' in html
+    assert '<th>Date Released</th>' in html
+    assert html.index('<th>Received</th>') < html.index('<th>Date Released</th>')
+    assert ticket in html
+    assert expected_date in html
+    assert expected_time in html
+    assert 'Updated:' in html
+
+    # Moving back to Repairing clears released_at and actual_completion
+    resp2 = client.post(f'/repairs/{device_id}/status', data={'status': 'Repairing'}, follow_redirects=True)
+    assert resp2.status_code == 200
+    with app.app_context():
+        d3 = Device.query.get(device_id)
+        assert d3.released_at is None
+        assert d3.actual_completion is None

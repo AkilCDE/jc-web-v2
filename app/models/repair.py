@@ -37,6 +37,7 @@ class Device(BaseModel, db.Model):
     received_date = db.Column(db.Date, default=date.today, index=True)
     estimated_completion = db.Column(db.Date)
     actual_completion = db.Column(db.Date)
+    released_at = db.Column(db.DateTime, nullable=True)
     warranty_expiry = db.Column(db.Date)
 
     # Archive flag: completed repairs are moved to archive automatically

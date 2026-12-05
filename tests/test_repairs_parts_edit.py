@@ -328,3 +328,73 @@ def test_add_part_does_not_double_price(app, logged_in_client):
         dev = Device.query.get(device_id)
         # parts_cost should now equal sell_price * 2
         assert dev.parts_cost == product.sell_price * 2
+
+
+def test_added_parts_displayed_in_financial_summary_and_receipt(app, logged_in_client):
+    """Added parts (name and price) must display in Financial Summary and Receipt."""
+    import uuid
+
+    client = logged_in_client
+    part_name = f"Replacement Fan {uuid.uuid4().hex[:5]}"
+    with app.app_context():
+        prod = Product(
+            name=part_name,
+            sku=f"FAN-{uuid.uuid4().hex[:6]}",
+            cost_price=Decimal("200.00"),
+            sell_price=Decimal("350.00"),
+            stock_on_hand=10,
+            is_active=True,
+            is_service=False,
+        )
+        d = Device(
+            ticket_number=f"T-PART-DISP-{uuid.uuid4().hex[:6]}",
+            customer_id=1,
+            device_type="laptop",
+            issue_description="overheating",
+            repair_cost=Decimal("500.00"),
+        )
+        db.session.add_all([prod, d])
+        db.session.commit()
+        device_id = d.id
+        product_id = prod.id
+
+    # Add part via AJAX and verify returned parts payload
+    resp = add_part(client, device_id, product_id, qty=2, ajax=True)
+    assert resp.status_code == 200
+    data = json.loads(resp.data)
+    assert data["success"] is True
+    assert len(data["parts"]) == 1
+    assert data["parts"][0]["product_name"] == part_name
+    assert data["parts"][0]["qty"] == 2
+    assert data["parts"][0]["unit_price"] == "350.00"
+    assert data["parts"][0]["line_total"] == "700.00"
+    part_id = int(data["part"]["id"])
+
+    # Repair detail Financial Summary should show part name and price
+    detail_resp = client.get(f"/repairs/{device_id}")
+    assert detail_resp.status_code == 200
+    detail_html = detail_resp.data.decode("utf-8")
+    summary_start = detail_html.index("Financial Summary")
+    summary_end = detail_html.index("Assigned Technician", summary_start)
+    summary_section = detail_html[summary_start:summary_end]
+    assert 'id="financial-summary-parts"' in summary_section
+    assert part_name in summary_section
+    assert "(x2)" in summary_section
+    assert "700.00" in summary_section
+
+    # Receipt should show part name and price in Parts Used (without duplicating under Summary)
+    receipt_resp = client.get(f"/repairs/{device_id}/receipt")
+    assert receipt_resp.status_code == 200
+    receipt_html = receipt_resp.data.decode("utf-8")
+    assert "Parts Name" in receipt_html
+    assert "Parts Price" in receipt_html
+    assert receipt_html.count(part_name) == 1
+    assert "350.00" in receipt_html
+    assert "700.00" in receipt_html
+
+    # Deleting the part returns an empty parts list in JSON
+    del_resp = delete_part(client, device_id, part_id)
+    assert del_resp.status_code == 200
+    del_data = json.loads(del_resp.data)
+    assert del_data["success"] is True
+    assert del_data["parts"] == []

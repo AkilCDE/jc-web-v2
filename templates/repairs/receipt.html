@@ -90,19 +90,19 @@
       <!-- Parts (only if exists) -->
       {% if device.parts_used_rows %}
       <div class="section-title mt-2">Parts Used</div>
-      <table class="table table-sm table-tight mb-1">
+      <table class="table table-sm table-tight mb-1 receipt-parts-table">
         <thead class="table-light">
           <tr>
-            <th>Part</th>
+            <th>Parts Name</th>
             <th class="text-center" style="width:52px;">Qty</th>
-            <th class="text-end" style="width:90px;">Unit</th>
+            <th class="text-end" style="width:90px;">Parts Price</th>
             <th class="text-end" style="width:95px;">Total</th>
           </tr>
         </thead>
         <tbody>
           {% for part in device.parts_used_rows %}
           <tr>
-            <td class="text-truncate">{{ part.product.name if part.product else 'Unknown Part' }}</td>
+            <td>{{ part.product.name if part.product else 'Unknown Part' }}</td>
             <td class="text-center">{{ part.qty }}</td>
             <td class="text-end">₱{{ "%.2f"|format(part.unit_price) }}</td>
             <td class="text-end">₱{{ "%.2f"|format(part.line_total) }}</td>
@@ -279,6 +279,7 @@
     padding:.18rem .35rem !important;
     line-height:1.1 !important;
   }
+  .receipt-parts-table tbody td { font-size: 0.78rem; }
 
   .footer-compact{ font-size:.72rem; line-height:1.15; }
 </style>
@@ -308,5 +309,6 @@
 
   /* More compact print text */
   body{ font-size:9.5pt; line-height:1.15; }
+  .receipt-parts-table tbody td { font-size: 8.5pt; }
 </style>
 {% endblock %}
