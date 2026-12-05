@@ -88,8 +88,8 @@
                                     </a>
                                 </td>
                                 <td>
-                                    {{ device.owner.display_name }}
-                                    {% if device.owner.business_name %}
+                                    {{ device.owner.display_name if device.owner else 'N/A' }}
+                                    {% if device.owner and device.owner.business_name %}
                                     <br><small class="text-muted">{{ device.owner.business_name }}</small>
                                     {% endif %}
                                 </td>
@@ -115,7 +115,7 @@
                                 </td>
                                 <td>
                                     {% set assignment = device.assignments[0] if device.assignments else None %}
-                                    {% if assignment %}
+                                    {% if assignment and assignment.technician %}
                                     <small class="text-muted">{{ assignment.technician.name }}</small>
                                     {% else %}
                                     <small class="text-muted text-secondary">—</small>
@@ -141,7 +141,7 @@
                                 </td>
                                 <td><strong>{{ device.total_cost|currency }}</strong></td>
                                 <td class="text-center">
-                                    {% if device.owner.customer_type in ['Business', 'Government'] %}
+                                    {% if device.owner and device.owner.customer_type in ['Business', 'Government'] %}
                                     {% if device.department %}
                                     <span class="badge bg-info">{{ device.department.name }}</span>
                                     {% else %}

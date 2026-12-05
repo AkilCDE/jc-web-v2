@@ -66,7 +66,7 @@ def repairs():
 
     archived = request.args.get("archived", "")
 
-    try:
+    def _run_repairs_query():
         # Default behavior: show only active (non-archived) repairs unless user requests otherwise
         if archived == '1':
             query = Device.query.filter(Device.is_archived == True)
@@ -115,16 +115,29 @@ def repairs():
         )
 
         # Paginate results (most recently updated repairs first)
-        devices_pagination = query.order_by(
+        return query.order_by(
             db.func.coalesce(Device.updated_at, Device.created_at).desc(),
             Device.id.desc()
         ).paginate(page=page, per_page=50, error_out=False)
 
+    try:
+        devices_pagination = _run_repairs_query()
     except Exception as e:
         import logging
-        logging.error(f"Error in repairs search: {str(e)}")
-        # Return empty results instead of crashing
-        devices_pagination = Device.query.paginate(page=1, per_page=50, error_out=False)
+        from sqlalchemy.exc import OperationalError
+        db.session.rollback()
+        if isinstance(e, OperationalError):
+            try:
+                from app import ensure_device_columns
+                ensure_device_columns()
+                devices_pagination = _run_repairs_query()
+            except Exception as retry_err:
+                logging.exception(f"Error in repairs search after schema recovery: {retry_err}")
+                db.session.rollback()
+                devices_pagination = []
+        else:
+            logging.exception(f"Error in repairs search: {e}")
+            devices_pagination = []
 
     return render_template("repairs/repairs.html", devices=devices_pagination, q=q, status=status, date_from=date_from, date_to=date_to)
 

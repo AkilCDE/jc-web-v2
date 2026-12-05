@@ -185,8 +185,14 @@ def create_app(config=None):
     def ph_datetimeformat_filter(value, fmt='%Y-%m-%d %I:%M %p'):
         """Format a UTC naive/aware datetime in Philippines time (UTC+8)."""
         from datetime import datetime, date, timezone, timedelta
-        if value is None:
+        if value is None or value == '':
             return ''
+        if isinstance(value, str):
+            raw = value.strip()
+            try:
+                value = datetime.fromisoformat(raw.replace('Z', '+00:00'))
+            except ValueError:
+                return raw
         if isinstance(value, date) and not isinstance(value, datetime):
             return value.strftime('%Y-%m-%d')
         ph_tz = timezone(timedelta(hours=8))
@@ -386,28 +392,55 @@ def initialize_database():
                 conn.execute(text("ALTER TABLE product ADD COLUMN reorder_threshold INTEGER NOT NULL DEFAULT 5"))
             if 'reorder_to' not in cols:
                 conn.execute(text("ALTER TABLE product ADD COLUMN reorder_to INTEGER NOT NULL DEFAULT 20"))
-
-            device_cols = [row[1] for row in conn.execute(text("PRAGMA table_info('device')")).fetchall()]
-            if 'is_archived' not in device_cols:
-                conn.execute(text("ALTER TABLE device ADD COLUMN is_archived BOOLEAN DEFAULT 0 NOT NULL"))
-            if 'updated_at' not in device_cols:
-                conn.execute(text("ALTER TABLE device ADD COLUMN updated_at DATETIME"))
-                if 'created_at' in device_cols:
-                    conn.execute(text(
-                        "UPDATE device SET updated_at = COALESCE(created_at, CURRENT_TIMESTAMP) "
-                        "WHERE updated_at IS NULL"
-                    ))
-                else:
-                    conn.execute(text(
-                        "UPDATE device SET updated_at = CURRENT_TIMESTAMP "
-                        "WHERE updated_at IS NULL"
-                    ))
-            if 'released_at' not in device_cols:
-                conn.execute(text("ALTER TABLE device ADD COLUMN released_at DATETIME"))
-                if 'full_payment_at' in device_cols:
-                    conn.execute(text(
-                        "UPDATE device SET released_at = full_payment_at "
-                        "WHERE released_at IS NULL AND status = 'Completed' AND full_payment_at IS NOT NULL"
-                    ))
     except Exception:
         pass
+
+    ensure_device_columns()
+
+
+def ensure_device_columns():
+    """Ensure required columns exist on the `device` table across SQLite/PostgreSQL/MySQL."""
+    from sqlalchemy import inspect, text
+
+    try:
+        inspector = inspect(db.engine)
+        if not inspector.has_table('device'):
+            return
+        device_cols = {col['name'] for col in inspector.get_columns('device')}
+    except Exception as e:
+        logging.warning(f"Failed to inspect device table columns: {e}")
+        return
+
+    is_postgres = db.engine.dialect.name == 'postgresql'
+    dt_type = 'TIMESTAMP' if is_postgres else 'DATETIME'
+    bool_default = 'FALSE' if is_postgres else '0'
+
+    migrations = [
+        ('deposit_paid_at', f"ALTER TABLE device ADD COLUMN deposit_paid_at {dt_type}", None),
+        ('is_archived', f"ALTER TABLE device ADD COLUMN is_archived BOOLEAN DEFAULT {bool_default} NOT NULL", None),
+        (
+            'updated_at',
+            f"ALTER TABLE device ADD COLUMN updated_at {dt_type}",
+            "UPDATE device SET updated_at = created_at WHERE updated_at IS NULL AND created_at IS NOT NULL"
+            if 'created_at' in device_cols else None,
+        ),
+        (
+            'released_at',
+            f"ALTER TABLE device ADD COLUMN released_at {dt_type}",
+            "UPDATE device SET released_at = full_payment_at "
+            "WHERE released_at IS NULL AND status = 'Completed' AND full_payment_at IS NOT NULL"
+            if 'full_payment_at' in device_cols else None,
+        ),
+    ]
+
+    for col_name, alter_sql, backfill_sql in migrations:
+        if col_name in device_cols:
+            continue
+        try:
+            with db.engine.begin() as conn:
+                conn.execute(text(alter_sql))
+                if backfill_sql:
+                    conn.execute(text(backfill_sql))
+            device_cols.add(col_name)
+        except Exception as e:
+            logging.warning(f"Failed to ensure device.{col_name} column: {e}")

@@ -294,8 +294,8 @@ def test_completed_repair_updates_release_date_and_displays_column(app, logged_i
     assert rv.status_code == 200
     html = rv.data.decode()
     assert '<th>Received</th>' in html
-    assert '<th>Date Released</th>' in html
-    assert html.index('<th>Received</th>') < html.index('<th>Date Released</th>')
+    assert '<th>Released</th>' in html
+    assert html.index('<th>Received</th>') < html.index('<th>Released</th>')
     assert ticket in html
     assert expected_date in html
     assert expected_time in html
