@@ -205,10 +205,10 @@
                                     {% endif %}
                                 </td>
                                 <td>
-                                    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editDepartmentModal" onclick="loadDepartmentEdit(event, {{ dept.id }})">
+                                    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editDepartmentModal" data-dept-id="{{ dept.id }}" onclick="loadDepartmentEdit(event, Number(this.dataset.deptId))">
                                         <i class="bi bi-pencil"></i> Edit
                                     </button>
-                                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteDepartment({{ dept.id }})">
+                                    <button type="button" class="btn btn-sm btn-outline-danger" data-dept-id="{{ dept.id }}" onclick="deleteDepartment(Number(this.dataset.deptId))">
                                         <i class="bi bi-trash"></i> Delete
                                     </button>
                                 </td>
@@ -385,7 +385,7 @@
                                         <i class="bi bi-file-earmark-pdf"></i>
                                     </a>
                                     {% if current_user.role == 'ADMIN' %}
-                                    <button type="button" class="btn btn-outline-danger" title="Delete Purchase" data-bs-toggle="modal" data-bs-target="#revokePurchaseModal" onclick="setPurchaseData({{ s.id }}, '{{ s.invoice_no }}')">
+                                    <button type="button" class="btn btn-outline-danger" title="Delete Purchase" data-bs-toggle="modal" data-bs-target="#revokePurchaseModal" data-sale-id="{{ s.id }}" data-invoice-no="{{ s.invoice_no or '' }}" onclick="setPurchaseData(this.dataset.saleId, this.dataset.invoiceNo)">
                                         <i class="bi bi-trash"></i>
                                     </button>
                                     {% endif %}
@@ -539,7 +539,7 @@
 </div>
 
 <script>
-const customerId = {{ customer.id }};
+const customerId = Number("{{ customer.id }}");
 
 document.getElementById('addDepartmentForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -816,7 +816,7 @@ function setPurchaseData(saleId, invoiceNo) {
             font-size: 0.9rem;
         }
 
-        d-grid.gap-2 {
+        .d-grid.gap-2 {
             width: 100%;
         }
     }

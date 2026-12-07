@@ -117,7 +117,13 @@
       <table class="table table-sm table-tight mb-1">
         <tbody>
           <!--<tr><td>Diagnostic</td><td class="text-end">₱{{ "%.2f"|format(device.diagnostic_fee) }}</td></tr>-->
-          <tr><td>Repair</td><td class="text-end">₱{{ "%.2f"|format(device.repair_cost) }}</td></tr>
+          <tr><td>Charge</td><td class="text-end">₱{{ "%.2f"|format(device.repair_cost) }}</td></tr>
+          {% if device.issue_description and device.issue_description.strip() %}
+          <tr>
+            <td>Issue</td>
+            <td class="text-end">{{ device.issue_description }}</td>
+          </tr>
+          {% endif %}
           <tr><td>Parts</td><td class="text-end">₱{{ "%.2f"|format(device.parts_cost) }}</td></tr>
           <tr class="table-light">
             <td class="fw-bold">Total</td>

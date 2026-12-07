@@ -60,22 +60,22 @@
 <div class="row mb-4">
     <div class="col-md-12">
         <div class="card">
-            <div class="card-body">
-                <div class="table-responsive">
-                    <table class="table table-hover mb-0">
+            <div class="card-body p-2 p-md-3">
+                <div class="table-responsive repairs-table-wrap">
+                    <table class="table table-hover table-sm align-middle mb-0 repairs-table">
                         <thead>
                             <tr>
-                                <th>Ticket #</th>
-                                <th>Customer</th>
-                                <th>Device</th>
-                                <th>Status</th>
-                                <th>Priority</th>
-                                <th>Technician</th>
-                                <th>Received</th>
-                                <th>Released</th>
-                                <th>Total Cost</th>
-                                <th class="text-center">Department</th>
-                                <th>Actions</th>
+                                <th class="col-ticket">Ticket #</th>
+                                <th class="col-customer">Customer</th>
+                                <th class="col-device">Device</th>
+                                <th class="col-status">Status</th>
+                                <th class="col-priority">Priority</th>
+                                <th class="col-tech">Technician</th>
+                                <th class="col-received">Received</th>
+                                <th class="col-released">Released</th>
+                                <th class="col-cost text-end">Total Cost</th>
+                                <th class="col-dept text-center">Department</th>
+                                <th class="col-actions text-center">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -121,26 +121,26 @@
                                     <small class="text-muted text-secondary">—</small>
                                     {% endif %}
                                 </td>
-                                <td class="text-nowrap">
-                                    {{ device.received_date|datetimeformat }}
+                                <td class="col-received">
+                                    <div class="repairs-date-main">{{ device.received_date|datetimeformat }}</div>
                                     {% if device.updated_at %}
-                                    <br><small class="text-muted">Updated: {{
+                                    <small class="text-muted d-block repairs-date-meta">Updated: {{
                                         device.updated_at|ph_datetimeformat('%Y-%m-%d %I:%M %p') }}</small>
                                     {% endif %}
                                 </td>
-                                <td class="text-nowrap">
+                                <td class="col-released">
                                     {% if device.released_at %}
-                                    {{ device.released_at|ph_datetimeformat('%Y-%m-%d') }}<br>
-                                    <small class="text-muted">{{ device.released_at|ph_datetimeformat('%I:%M %p')
+                                    <div class="repairs-date-main">{{ device.released_at|ph_datetimeformat('%Y-%m-%d') }}</div>
+                                    <small class="text-muted d-block repairs-date-meta">{{ device.released_at|ph_datetimeformat('%I:%M %p')
                                         }}</small>
                                     {% elif device.actual_completion %}
-                                    {{ device.actual_completion|datetimeformat }}
+                                    <div class="repairs-date-main">{{ device.actual_completion|datetimeformat }}</div>
                                     {% else %}
                                     <span class="text-muted">—</span>
                                     {% endif %}
                                 </td>
-                                <td><strong>{{ device.total_cost|currency }}</strong></td>
-                                <td class="text-center">
+                                <td class="col-cost text-end"><strong>{{ device.total_cost|currency }}</strong></td>
+                                <td class="col-dept text-center">
                                     {% if device.owner and device.owner.customer_type in ['Business', 'Government'] %}
                                     {% if device.department %}
                                     <span class="badge bg-info">{{ device.department.name }}</span>
@@ -151,9 +151,9 @@
                                     <span class="opacity-0">—</span>
                                     {% endif %}
                                 </td>
-                                <td>
+                                <td class="col-actions text-center">
                                     <a href="{{ url_for('repairs.repair_detail', device_id=device.id) }}"
-                                        class="btn btn-sm btn-outline-primary">
+                                        class="btn btn-sm btn-outline-primary repairs-view-btn">
                                         <i class="bi bi-eye"></i> View
                                     </a>
                                 </td>
@@ -234,11 +234,68 @@
     }
 
     /* Table header styling */
-    .table thead {
+    .repairs-table-wrap {
+        overflow-x: hidden;
+    }
+
+    .repairs-table {
+        width: 100%;
+        table-layout: fixed;
+        font-size: 0.83rem;
+    }
+
+    .repairs-table th,
+    .repairs-table td {
+        padding: 0.45rem 0.3rem;
+        overflow-wrap: break-word;
+        word-break: break-word;
+    }
+
+    .repairs-table thead {
         background-color: #f8f9fa;
         font-weight: 600;
-        font-size: 0.85rem;
-        letter-spacing: 0.5px;
+        font-size: 0.78rem;
+        letter-spacing: 0.2px;
+    }
+
+    .repairs-table th {
+        word-break: normal;
+        white-space: nowrap;
+    }
+
+    .repairs-table .col-ticket { width: 9%; }
+    .repairs-table .col-customer { width: 12%; }
+    .repairs-table .col-device { width: 12%; }
+    .repairs-table .col-status { width: 8.5%; }
+    .repairs-table .col-priority { width: 7%; }
+    .repairs-table .col-tech { width: 9%; }
+    .repairs-table .col-received { width: 11.5%; }
+    .repairs-table .col-released { width: 8%; }
+    .repairs-table .col-cost { width: 7%; }
+    .repairs-table .col-dept { width: 7.5%; }
+    .repairs-table .col-actions { width: 8.5%; }
+
+    .repairs-date-main {
+        font-size: 0.78rem;
+        line-height: 1.2;
+        white-space: nowrap;
+    }
+
+    .repairs-date-meta {
+        font-size: 0.68rem;
+        line-height: 1.15;
+    }
+
+    .repairs-view-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.28rem;
+        white-space: nowrap;
+        padding: 0.32rem 0.65rem;
+        font-size: 0.84rem;
+        line-height: 1.25;
+        max-width: 100%;
     }
 
     .table tbody tr {
@@ -250,10 +307,12 @@
     }
 
     /* Badge styling */
-    .badge {
-        padding: 0.4rem 0.6rem;
+    .repairs-table .badge {
+        padding: 0.28rem 0.45rem;
         font-weight: 500;
-        font-size: 0.8rem;
+        font-size: 0.72rem;
+        white-space: normal;
+        line-height: 1.15;
     }
 
     /* Department badge styling */

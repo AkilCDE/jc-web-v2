@@ -5,14 +5,16 @@ from app.models.customer import Customer
 
 
 def make_tech_user(app, username='tech1', password='techpass'):
+    from app.extensions import db
     with app.app_context():
         u = User.query.filter_by(username=username).first()
         if not u:
             u = User(username=username, full_name=f'Tech User {username}', role='TECH')
             u.set_password(password)
-            from app.extensions import db
             db.session.add(u)
             db.session.commit()
+        _ = u.id
+        db.session.expunge(u)
     return u
 
 

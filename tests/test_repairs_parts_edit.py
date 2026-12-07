@@ -391,6 +391,11 @@ def test_added_parts_displayed_in_financial_summary_and_receipt(app, logged_in_c
     assert receipt_html.count(part_name) == 1
     assert "350.00" in receipt_html
     assert "700.00" in receipt_html
+    summary_html = receipt_html[receipt_html.index("Summary"):]
+    assert "<td>Charge</td>" in summary_html
+    assert "<td>Issue</td>" in summary_html
+    assert "overheating" in summary_html
+    assert summary_html.index("<td>Charge</td>") < summary_html.index("<td>Issue</td>") < summary_html.index("<td>Parts</td>")
 
     # Deleting the part returns an empty parts list in JSON
     del_resp = delete_part(client, device_id, part_id)
