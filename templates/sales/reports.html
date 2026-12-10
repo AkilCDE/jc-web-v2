@@ -31,7 +31,7 @@
       </a>
       
       <!-- Reports Dropdown -->
-      {% if current_user.role in ['ADMIN'] %}
+      {% if current_user.role in ['SUPER_ADMIN', 'ADMIN'] %}
       <div class="btn-group" role="group">
         <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" 
                 aria-expanded="false" title="View additional reports">
@@ -56,7 +56,7 @@
       </div>
       {% endif %}
       
-      {% if current_user.role == 'ADMIN' %}
+      {% if current_user.role in ['SUPER_ADMIN', 'ADMIN'] %}
       <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#resetModal">
         <i class="bi bi-trash"></i>
         <span class="d-none d-md-inline ms-1">Reset</span>

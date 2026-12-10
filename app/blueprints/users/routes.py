@@ -20,6 +20,20 @@ def generate_temp_password(length=12):
     return ''.join(secrets.choice(characters) for _ in range(length))
 
 
+def _assignable_roles() -> list[str]:
+    """Return roles the current user is allowed to assign."""
+    if getattr(current_user, "role", None) == "SUPER_ADMIN":
+        return ["SUPER_ADMIN", "ADMIN", "SALES", "TECH"]
+    return ["ADMIN", "SALES", "TECH"]
+
+
+def _can_manage_target_user(target_user: User) -> bool:
+    """Prevent non-Super Admin users from modifying Super Admin accounts."""
+    if target_user.role == "SUPER_ADMIN" and getattr(current_user, "role", None) != "SUPER_ADMIN":
+        return False
+    return True
+
+
 @users_bp.route("/")
 @login_required
 @roles_required("ADMIN")
@@ -55,24 +69,34 @@ def users():
 @roles_required("ADMIN")
 def create_user():
     """Create a new user account"""
+    available_roles = _assignable_roles()
+
     if request.method == "POST":
         username = (request.form.get("username") or "").strip().lower()
         full_name = (request.form.get("full_name") or "").strip()
-        role = request.form.get("role", "SALES")
+        role = (request.form.get("role") or "SALES").strip().upper()
         
         # Validation
         if not username or not full_name:
             flash("Username and full name are required.", "danger")
             return render_template(
                 "users/create_user.html",
-                roles=["ADMIN", "SALES", "TECH"]
+                roles=available_roles
             )
         
         if len(username) < 3:
             flash("Username must be at least 3 characters.", "danger")
             return render_template(
                 "users/create_user.html",
-                roles=["ADMIN", "SALES", "TECH"],
+                roles=available_roles,
+                form_data=request.form
+            )
+
+        if role not in available_roles:
+            flash("You are not allowed to assign the selected role.", "danger")
+            return render_template(
+                "users/create_user.html",
+                roles=available_roles,
                 form_data=request.form
             )
         
@@ -80,7 +104,7 @@ def create_user():
             flash("Username already exists.", "danger")
             return render_template(
                 "users/create_user.html",
-                roles=["ADMIN", "SALES", "TECH"],
+                roles=available_roles,
                 form_data=request.form
             )
         
@@ -110,7 +134,7 @@ def create_user():
     
     return render_template(
         "users/create_user.html",
-        roles=["ADMIN", "SALES", "TECH"]
+        roles=available_roles
     )
 
 
@@ -147,6 +171,9 @@ def user_created():
 def reset_password(user_id: int):
     """Reset user password to temporary one"""
     user = User.query.get_or_404(user_id)
+    if not _can_manage_target_user(user):
+        flash("Only a Super Admin can reset a Super Admin account password.", "danger")
+        return redirect(url_for("users.users"))
     
     temp_password = generate_temp_password()
     user.set_password(temp_password)
@@ -188,6 +215,11 @@ def password_reset():
 def edit_user(user_id: int):
     """Edit user details"""
     user = User.query.get_or_404(user_id)
+    if not _can_manage_target_user(user):
+        flash("Only a Super Admin can edit a Super Admin account.", "danger")
+        return redirect(url_for("users.users"))
+
+    available_roles = _assignable_roles()
     
     # Prevent editing own role/status
     current_user_id = getattr(current_user, "id", None)
@@ -196,10 +228,10 @@ def edit_user(user_id: int):
     if request.method == "POST":
         user.full_name = (request.form.get("full_name") or "").strip()
         
-        # Only allow changing role/status if not editing self or if current user is ADMIN
-        if (not is_self) or (getattr(current_user, "role", None) == "ADMIN"):
-            new_role = request.form.get("role", user.role)
-            if new_role in ["ADMIN", "SALES", "TECH"]:
+        # Only allow changing role/status when not editing self
+        if not is_self:
+            new_role = (request.form.get("role") or user.role).strip().upper()
+            if new_role in available_roles:
                 user.role = new_role
             
             new_active = request.form.get("is_active") == "on"
@@ -210,7 +242,7 @@ def edit_user(user_id: int):
             return render_template(
                 "users/edit_user.html",
                 user=user,
-                roles=["ADMIN", "SALES", "TECH"],
+                roles=available_roles,
                 is_self=is_self
             )
         
@@ -221,7 +253,7 @@ def edit_user(user_id: int):
     return render_template(
         "users/edit_user.html",
         user=user,
-        roles=["ADMIN", "SALES", "TECH"],
+        roles=available_roles,
         is_self=is_self
     )
 
@@ -232,6 +264,9 @@ def edit_user(user_id: int):
 def delete_user(user_id: int):
     """Delete a user account"""
     user = User.query.get_or_404(user_id)
+    if not _can_manage_target_user(user):
+        flash("Only a Super Admin can delete a Super Admin account.", "danger")
+        return redirect(url_for("users.users"))
     
     # Prevent self-deletion
     if user.id == current_user.id:
@@ -252,6 +287,9 @@ def delete_user(user_id: int):
 def toggle_status(user_id: int):
     """Toggle user active/inactive status"""
     user = User.query.get_or_404(user_id)
+    if not _can_manage_target_user(user):
+        flash("Only a Super Admin can change a Super Admin account status.", "danger")
+        return redirect(url_for("users.users"))
     
     # Prevent deactivating self
     if user.id == current_user.id:

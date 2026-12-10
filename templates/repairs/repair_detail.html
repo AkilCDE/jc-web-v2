@@ -53,7 +53,7 @@
         <a href="{{ url_for('repairs.print_receipt', device_id=device.id) }}" class="btn btn-outline-success">
             <i class="bi bi-receipt"></i> Print Receipt
         </a>
-        {% if device.status == 'Completed' and not device.is_archived and (current_user.role == 'ADMIN' or
+        {% if device.status == 'Completed' and not device.is_archived and (current_user.role in ['SUPER_ADMIN', 'ADMIN'] or
         current_user.role in ['SALES','TECH']) %}
         <form method="POST" action="{{ url_for('repairs.archive_repair', device_id=device.id) }}"
             style="display:inline; margin-left:6px;">
@@ -64,7 +64,7 @@
         </form>
         {% endif %}
 
-        {% if current_user.role == 'ADMIN' %}
+        {% if current_user.role in ['SUPER_ADMIN', 'ADMIN'] %}
         <form method="POST" action="{{ url_for('repairs.delete_repair', device_id=device.id) }}"
             style="display:inline;">
             <button type="submit" class="btn btn-outline-danger"
@@ -443,7 +443,7 @@
         </div>
 
         <!-- Technician Assignment -->
-        {% if current_user.role == 'ADMIN' %}
+        {% if current_user.role in ['SUPER_ADMIN', 'ADMIN'] %}
         <div class="card mb-4">
             <div class="card-header bg-light">
                 <h5 class="mb-0"><i class="bi bi-person-badge"></i> Assigned Technician</h5>

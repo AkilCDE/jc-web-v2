@@ -308,3 +308,74 @@ def test_completed_repair_updates_release_date_and_displays_column(app, logged_i
         d3 = Device.query.get(device_id)
         assert d3.released_at is None
         assert d3.actual_completion is None
+
+
+def test_receipt_shows_technician_and_repairs_sort_by_technicians(app, logged_in_client):
+    """Receipt shows assigned technician name, and Repairs Management filters/sorts by technicians."""
+    import uuid
+    from app.models.repair import Technician, DeviceAssignment
+
+    client = logged_in_client
+    suffix = uuid.uuid4().hex[:5]
+    t_alpha = f"T-TECH-A-{suffix}"
+    t_zulu = f"T-TECH-Z-{suffix}"
+    t_unassigned = f"T-TECH-U-{suffix}"
+
+    with app.app_context():
+        tech_a = Technician(name=f"AAA Tech {suffix}", status="Available")
+        tech_z = Technician(name=f"ZZZ Tech {suffix}", status="Available")
+        db.session.add_all([tech_a, tech_z])
+        db.session.flush()
+
+        d_a = Device(ticket_number=t_alpha, customer_id=1, device_type='laptop', issue_description='screen issue')
+        d_z = Device(ticket_number=t_zulu, customer_id=1, device_type='printer', issue_description='ink issue')
+        d_u = Device(ticket_number=t_unassigned, customer_id=1, device_type='phone', issue_description='battery issue')
+        db.session.add_all([d_a, d_z, d_u])
+        db.session.flush()
+
+        db.session.add(DeviceAssignment(device_id=d_a.id, technician_id=tech_a.id))
+        db.session.add(DeviceAssignment(device_id=d_z.id, technician_id=tech_z.id))
+        db.session.commit()
+
+        d_a_id = d_a.id
+        tech_a_id = tech_a.id
+        tech_a_name = tech_a.name
+
+    # 1. Receipt displays assigned technician name
+    rv_rcpt = client.get(f'/repairs/{d_a_id}/receipt')
+    assert rv_rcpt.status_code == 200
+    rcpt_html = rv_rcpt.data.decode('utf-8')
+    assert 'Technician:' in rcpt_html
+    assert tech_a_name in rcpt_html
+
+    # 2. Dropdown appears between All Active Statuses and Date filter
+    rv_list = client.get('/repairs/')
+    assert rv_list.status_code == 200
+    list_html = rv_list.data.decode('utf-8')
+    assert 'Sort by Technicians' in list_html
+    assert (
+        list_html.index('id="repairs-status-filter"')
+        < list_html.index('id="repairs-technician-filter"')
+        < list_html.index('id="repairs-date-from"')
+    )
+
+    # 3. Filter by specific technician
+    rv_tech = client.get(f'/repairs/?technician_id={tech_a_id}')
+    assert rv_tech.status_code == 200
+    tech_html = rv_tech.data.decode('utf-8')
+    assert t_alpha in tech_html
+    assert t_zulu not in tech_html
+    assert t_unassigned not in tech_html
+
+    # 4. Filter unassigned
+    rv_un = client.get('/repairs/?technician_id=unassigned')
+    assert rv_un.status_code == 200
+    un_html = rv_un.data.decode('utf-8')
+    assert t_unassigned in un_html
+    assert t_alpha not in un_html
+
+    # 5. Sort alphabetically by technician (A–Z), unassigned last
+    rv_az = client.get('/repairs/?technician_id=az')
+    assert rv_az.status_code == 200
+    az_html = rv_az.data.decode('utf-8')
+    assert az_html.index(t_alpha) < az_html.index(t_zulu) < az_html.index(t_unassigned)

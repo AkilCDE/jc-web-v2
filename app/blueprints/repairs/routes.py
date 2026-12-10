@@ -5,7 +5,7 @@ from decimal import Decimal
 from flask import render_template, request, redirect, url_for, flash, Response, jsonify
 import json
 from flask_login import login_required, current_user
-from sqlalchemy import or_
+from sqlalchemy import case, or_
 
 from app.extensions import db
 from app.models.customer import Customer
@@ -60,11 +60,13 @@ def repairs():
     """List and search repairs with multi-field search support"""
     q = request.args.get("q", "").strip()
     status = request.args.get("status", "")
+    technician_id = request.args.get("technician_id", "").strip()
     date_from = request.args.get("date_from", "")
     date_to = request.args.get("date_to", "")
     page = request.args.get("page", 1, type=int)
 
     archived = request.args.get("archived", "")
+    technicians = Technician.query.order_by(Technician.name.asc()).all()
 
     def _run_repairs_query():
         # Default behavior: show only active (non-archived) repairs unless user requests otherwise
@@ -92,6 +94,19 @@ def repairs():
                 )
             )
 
+        # Apply technician filter / sort
+        sort_by_technician = False
+        if technician_id == "az":
+            sort_by_technician = True
+        elif technician_id == "unassigned":
+            query = query.filter(~Device.assignments.any())
+        elif technician_id:
+            try:
+                tid = int(technician_id)
+                query = query.filter(Device.assignments.any(DeviceAssignment.technician_id == tid))
+            except (ValueError, TypeError):
+                pass
+
         # Apply date range filters
         if date_from:
             try:
@@ -114,7 +129,22 @@ def repairs():
             joinedload(Device.parts_used_rows).joinedload(RepairPartUsed.product)  # type: ignore[arg-type]
         )
 
-        # Paginate results (most recently updated repairs first)
+        # Paginate results (alphabetical by technician when requested, otherwise most recently updated first)
+        if sort_by_technician:
+            tech_name_subq = (
+                db.session.query(db.func.min(Technician.name))
+                .join(DeviceAssignment, DeviceAssignment.technician_id == Technician.id)
+                .filter(DeviceAssignment.device_id == Device.id)
+                .correlate(Device)
+                .scalar_subquery()
+            )
+            return query.order_by(
+                case((tech_name_subq.is_(None), 1), else_=0),
+                db.func.lower(tech_name_subq).asc(),
+                db.func.coalesce(Device.updated_at, Device.created_at).desc(),
+                Device.id.desc()
+            ).paginate(page=page, per_page=50, error_out=False)
+
         return query.order_by(
             db.func.coalesce(Device.updated_at, Device.created_at).desc(),
             Device.id.desc()
@@ -139,7 +169,16 @@ def repairs():
             logging.exception(f"Error in repairs search: {e}")
             devices_pagination = []
 
-    return render_template("repairs/repairs.html", devices=devices_pagination, q=q, status=status, date_from=date_from, date_to=date_to)
+    return render_template(
+        "repairs/repairs.html",
+        devices=devices_pagination,
+        q=q,
+        status=status,
+        technician_id=technician_id,
+        technicians=technicians,
+        date_from=date_from,
+        date_to=date_to,
+    )
 
 
 @repairs_bp.route('/search/api', methods=['GET'])

@@ -59,12 +59,13 @@
                                 </td>
                                 <td>
                                     {% set role_colors = {
+                                        'SUPER_ADMIN': 'dark',
                                         'ADMIN': 'danger',
                                         'SALES': 'primary',
                                         'TECH': 'info'
                                     } %}
                                     <span class="badge bg-{{ role_colors.get(user.role, 'secondary') }}">
-                                        {{ user.role }}
+                                        {{ 'SUPER ADMIN' if user.role == 'SUPER_ADMIN' else user.role }}
                                     </span>
                                 </td>
                                 <td>
@@ -78,6 +79,10 @@
                                     <small class="text-muted">{{ user.created_at|datetimeformat }}</small>
                                 </td>
                                 <td>
+                                    {% set locked_super_admin = (user.role == 'SUPER_ADMIN' and current_user.role != 'SUPER_ADMIN') %}
+                                    {% if locked_super_admin %}
+                                    <span class="badge bg-light text-muted border"><i class="bi bi-shield-lock"></i> Super Admin Only</span>
+                                    {% else %}
                                     <a href="{{ url_for('users.edit_user', user_id=user.id) }}" class="btn btn-sm btn-outline-primary">
                                         <i class="bi bi-pencil"></i> Edit
                                     </a>
@@ -111,6 +116,7 @@
                                             <i class="bi bi-trash"></i> Delete
                                         </button>
                                     </form>
+                                    {% endif %}
                                     {% endif %}
                                 </td>
                             </tr>

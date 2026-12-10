@@ -380,6 +380,22 @@ def initialize_database():
         )
         db.session.add(admin_user)
         print(f"Created default admin user - username: admin, password: {admin_password}")
+
+    # Ensure a default Super Admin account exists if none has been created yet
+    try:
+        has_super_admin = User.query.filter_by(role='SUPER_ADMIN').first() is not None
+        if not has_super_admin and User.query.filter_by(username='superadmin').first() is None:
+            super_admin_password = os.environ.get('SUPER_ADMIN_PASSWORD', 'superadmin123')
+            super_admin_user = User(  # type: ignore
+                username='superadmin',
+                password_hash=generate_password_hash(super_admin_password),
+                full_name='Super Administrator',
+                role='SUPER_ADMIN'
+            )
+            db.session.add(super_admin_user)
+            print(f"Created default super admin user - username: superadmin, password: {super_admin_password}")
+    except Exception as e:
+        print(f"Failed ensuring default super admin user: {e}")
     
     db.session.commit()
 

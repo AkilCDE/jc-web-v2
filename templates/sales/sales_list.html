@@ -247,7 +247,7 @@
                     </button>
                   {% endif %}
 
-                  {% if current_user.role == 'ADMIN' %}
+                  {% if current_user.role in ['SUPER_ADMIN', 'ADMIN'] %}
                     <form method="POST"
                           action="{{ url_for('sales.delete_sale', sale_id=entry.id) }}"
                           style="display:inline;">

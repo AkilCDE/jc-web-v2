@@ -83,6 +83,9 @@
           <div class="small">
             <div><span class="text-muted">Unit:</span> <strong>{{ device.brand or 'N/A' }} {{ device.model or '' }}</strong></div>
             <div class="text-muted"><span class="text-muted">Issue:</span> {{ device.issue_description }}</div>
+            {% set assigned_tech = device.assignments[0].technician.name if device.assignments and device.assignments[0].technician else None %}
+            {% set tech_name = assigned_tech or device.technician_name_override %}
+            <div><span class="text-muted">Technician:</span> <strong>{{ tech_name or 'N/A' }}</strong></div>
           </div>
         </div>
       </div>

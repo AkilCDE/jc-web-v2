@@ -37,9 +37,11 @@
                         <select class="form-select" id="role" name="role" required>
                             {% for r in roles %}
                             <option value="{{ r }}" {% if form_data and form_data.get('role') == r %}selected{% endif %}>
-                                {{ r }}
-                                {% if r == 'ADMIN' %}
-                                    - Full system access
+                                {{ 'SUPER ADMIN' if r == 'SUPER_ADMIN' else r }}
+                                {% if r == 'SUPER_ADMIN' %}
+                                    - Full access including inventory add/remove & stock control
+                                {% elif r == 'ADMIN' %}
+                                    - System management (view-only for adding/removing inventory)
                                 {% elif r == 'SALES' %}
                                     - Customer and sales management
                                 {% elif r == 'TECH' %}
@@ -75,8 +77,12 @@
                 <h6 class="card-title text-muted">User Roles</h6>
                 <ul class="list-unstyled">
                     <li class="mb-3">
+                        <strong class="text-dark">SUPER ADMIN</strong>
+                        <small class="d-block text-muted">Full system access, including adding/removing inventory products and adjusting stock</small>
+                    </li>
+                    <li class="mb-3">
                         <strong class="text-danger">ADMIN</strong>
-                        <small class="d-block text-muted">Full system access, user management, settings</small>
+                        <small class="d-block text-muted">System management, users, settings (cannot add, decrease, or remove inventory products)</small>
                     </li>
                     <li class="mb-3">
                         <strong class="text-primary">SALES</strong>

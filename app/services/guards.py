@@ -27,8 +27,8 @@ def require_inventory_edit_enabled(f):
     """
     @wraps(f)
     def decorated_function(*args, **kwargs):
-        # Admin can always edit
-        if current_user.role == 'ADMIN':
+        # Super Admin and Admin can always edit
+        if current_user.role in ('SUPER_ADMIN', 'ADMIN'):
             return f(*args, **kwargs)
         
         # For SALES or TECH, check if inventory edit is enabled
@@ -46,8 +46,8 @@ def require_tech_can_view_details(f):
     """
     @wraps(f)
     def decorated_function(*args, **kwargs):
-        # Admin can always view details
-        if current_user.role == 'ADMIN':
+        # Super Admin and Admin can always view details
+        if current_user.role in ('SUPER_ADMIN', 'ADMIN'):
             return f(*args, **kwargs)
         
         # For SALES or TECH, check if viewing details is enabled

@@ -62,11 +62,15 @@
                                 <span class="badge bg-light text-dark me-2">{{ active_count }} product{{ 's' if active_count != 1 else '' }}</span>
                             </small>
                         </div>
-                        {% if current_user.role == 'ADMIN' %}
+                        {% if current_user.role == 'SUPER_ADMIN' %}
                         <button type="button" class="btn btn-sm btn-outline-danger btn-delete-category" 
                                 data-category-id="{{ c.id }}" 
                                 data-category-name="{{ c.name }}"
                                 aria-label="Delete category {{ c.name }}">
+                            <i class="bi bi-trash"></i> Delete
+                        </button>
+                        {% else %}
+                        <button type="button" class="btn btn-sm btn-outline-danger" disabled title="Super Admin only">
                             <i class="bi bi-trash"></i> Delete
                         </button>
                         {% endif %}

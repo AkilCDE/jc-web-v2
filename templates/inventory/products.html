@@ -1,8 +1,79 @@
-﻿{% extends 'layouts/base.html' %}
+{% extends 'layouts/base.html' %}
 {% block title %}Products - Inventory{% endblock %}
 
 {% block content %}
 <div class="container-fluid px-4 w-100">
+    <!-- product customer purchases modal -->
+    <div class="modal fade" id="productPurchasesModal" tabindex="-1" aria-labelledby="productPurchasesModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title mb-1" id="productPurchasesModalLabel">
+                            <i class="bi bi-eye me-2 text-primary"></i><span id="pp-modal-product-name">Product Purchases</span>
+                        </h5>
+                        <div class="small text-muted d-flex flex-wrap align-items-center gap-2" id="pp-modal-product-meta"></div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-2 mb-3" id="pp-summary-row">
+                        <div class="col-md-4">
+                            <div class="border rounded p-2 bg-light d-flex justify-content-between align-items-center">
+                                <span class="text-muted small">Customers</span>
+                                <span class="fw-bold fs-6" id="pp-summary-customers">0</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="border rounded p-2 bg-light d-flex justify-content-between align-items-center">
+                                <span class="text-muted small">Total Qty Purchased</span>
+                                <span class="fw-bold fs-6" id="pp-summary-qty">0</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="border rounded p-2 bg-light d-flex justify-content-between align-items-center">
+                                <span class="text-muted small">Total Amount</span>
+                                <span class="fw-bold fs-6 text-success" id="pp-summary-amount">₱0.00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="product-purchases-customer-search" class="form-label small fw-semibold text-muted mb-1">
+                            Search Customers
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                            <input type="search"
+                                   id="product-purchases-customer-search"
+                                   class="form-control border-start-0"
+                                   placeholder="Search customer by name, business, code, or phone..."
+                                   autocomplete="off">
+                            <button type="button" id="clear-customer-purchase-search" class="btn btn-outline-secondary d-none">
+                                Clear
+                            </button>
+                        </div>
+                        <div class="small text-muted mt-1" id="pp-search-status"></div>
+                    </div>
+
+                    <div id="pp-loading" class="text-center py-4 d-none">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <div class="small text-muted mt-2">Loading customer purchases...</div>
+                    </div>
+
+                    <div id="pp-error" class="alert alert-danger d-none" role="alert"></div>
+
+                    <div id="pp-customers-container"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- category modal -->
     <div class="modal fade" id="categoryModal" tabindex="-1">
         <div class="modal-dialog">
@@ -16,7 +87,11 @@
                         {% for c in categories %}
                         <li class="list-group-item d-flex justify-content-between align-items-center">
                             {{ c.name }}
-                            <button class="btn btn-sm text-danger btn-delete-category" data-category-id="{{ c.id }}" data-category-name="{{ c.name }}"><i class="bi bi-trash"></i></button>
+                            {% if current_user.role == 'SUPER_ADMIN' %}
+                            <button class="btn btn-sm text-danger btn-delete-category" data-category-id="{{ c.id }}" data-category-name="{{ c.name }}" title="Delete Category"><i class="bi bi-trash"></i></button>
+                            {% else %}
+                            <button type="button" class="btn btn-sm text-danger" disabled title="Super Admin only"><i class="bi bi-trash"></i></button>
+                            {% endif %}
                         </li>
                         {% endfor %}
                     </ul>
@@ -30,14 +105,20 @@
             <h1 class="mb-2"><i class="bi bi-box-seam"></i> Products</h1>
             <p class="text-muted mb-0">Manage and organize your product inventory</p>
         </div>
-        {% if current_user.role in ['ADMIN', 'SALES'] %}
+        {% if current_user.role in ['SUPER_ADMIN', 'ADMIN', 'SALES', 'TECH'] %}
         <div class="d-flex gap-2">
             <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#categoryModal">
                 <i class="bi bi-tag"></i> Manage Categories
             </button>
+            {% if current_user.role == 'SUPER_ADMIN' %}
             <a class="btn btn-primary" href="{{ url_for('inventory.add_product') }}">
                 <i class="bi bi-plus-circle"></i> New Product
             </a>
+            {% else %}
+            <button type="button" class="btn btn-primary" disabled title="Super Admin only">
+                <i class="bi bi-plus-circle"></i> New Product
+            </button>
+            {% endif %}
         </div>
         {% endif %}
     </div>
@@ -87,7 +168,7 @@
                         <button id="clear-selection-btn" type="button" class="btn btn-outline-secondary btn-sm">
                             <i class="bi bi-x-circle"></i> Clear
                         </button>
-                        <button id="bulk-delete-btn" type="button" class="btn btn-danger btn-sm">
+                        <button id="bulk-delete-btn" type="button" class="btn btn-danger btn-sm" {% if current_user.role != 'SUPER_ADMIN' %}disabled title="Super Admin only"{% endif %}>
                             <i class="bi bi-trash"></i> Delete Selected
                         </button>
                     </div>
@@ -99,7 +180,7 @@
                     <thead class="table-light sticky-top">
                     <tr>
                         <th style="width: 5%;">
-                            <input type="checkbox" id="select-all-checkbox" class="form-check-input" title="Select all products">
+                            <input type="checkbox" id="select-all-checkbox" class="form-check-input" title="{{ 'Select all products' if current_user.role == 'SUPER_ADMIN' else 'Super Admin only' }}" {% if current_user.role != 'SUPER_ADMIN' %}disabled{% endif %}>
                         </th>
                         <th style="width: 10%;">SKU</th>
                         <th style="width: 20%;">Name</th>
@@ -115,7 +196,7 @@
                     {% for p in products_iter %}
                     <tr data-product-id="{{ p.id }}" class="{% if p.stock_on_hand < p.reorder_threshold %}table-warning{% endif %}">
                         <td>
-                            <input type="checkbox" class="form-check-input product-checkbox" value="{{ p.id }}" title="Select this product">
+                            <input type="checkbox" class="form-check-input product-checkbox" value="{{ p.id }}" title="{{ 'Select this product' if current_user.role == 'SUPER_ADMIN' else 'Super Admin only' }}" {% if current_user.role != 'SUPER_ADMIN' %}disabled{% endif %}>
                         </td>
                         <td><code class="text-primary">{{ p.sku or '—' }}</code></td>
                         <td><strong>{{ p.name }}</strong></td>
@@ -126,8 +207,12 @@
                         </td>
                         <td class="text-center">
                             <div class="d-flex align-items-center justify-content-center gap-2">
-                                {% if current_user.role in ['ADMIN', 'SALES'] %}
-                                <button data-delta="-1" data-id="{{ p.id }}" class="btn btn-sm btn-outline-danger btn-adjust py-0 px-1">
+                                {% if current_user.role == 'SUPER_ADMIN' %}
+                                <button data-delta="-1" data-id="{{ p.id }}" class="btn btn-sm btn-outline-danger btn-adjust py-0 px-1" title="Decrease stock">
+                                    <i class="bi bi-dash"></i>
+                                </button>
+                                {% else %}
+                                <button type="button" class="btn btn-sm btn-outline-danger btn-adjust py-0 px-1" disabled title="Super Admin only">
                                     <i class="bi bi-dash"></i>
                                 </button>
                                 {% endif %}
@@ -136,8 +221,12 @@
                                     {{ p.stock_on_hand }}
                                 </span>
 
-                                {% if current_user.role in ['ADMIN', 'SALES'] %}
-                                <button data-delta="1" data-id="{{ p.id }}" class="btn btn-sm btn-outline-success btn-adjust py-0 px-1">
+                                {% if current_user.role == 'SUPER_ADMIN' %}
+                                <button data-delta="1" data-id="{{ p.id }}" class="btn btn-sm btn-outline-success btn-adjust py-0 px-1" title="Increase stock">
+                                    <i class="bi bi-plus"></i>
+                                </button>
+                                {% else %}
+                                <button type="button" class="btn btn-sm btn-outline-success btn-adjust py-0 px-1" disabled title="Super Admin only">
                                     <i class="bi bi-plus"></i>
                                 </button>
                                 {% endif %}
@@ -146,17 +235,37 @@
                         <td>
                             <small class="text-muted">Min: {{ p.reorder_threshold }} | Target: {{ p.reorder_to }}</small>
                         </td>
-                        <td class="text-end" style="padding-right: 1rem;">
+                        <td class="text-end text-nowrap" style="padding-right: 1rem;">
                             <div class="btn-group btn-group-sm">
+                                <button type="button"
+                                        class="btn btn-outline-primary btn-view-product"
+                                        data-product-id="{{ p.id }}"
+                                        data-product-name="{{ p.name }}"
+                                        data-product-sku="{{ p.sku or '' }}"
+                                        title="View Customer Purchases">
+                                    <i class="bi bi-eye"></i> View
+                                </button>
+                                {% if current_user.role == 'SUPER_ADMIN' %}
                                 <a class="btn btn-light border" href="{{ url_for('inventory.adjust_stock_page', product_id=p.id) }}" title="Detailed Adjustment">
                                     <i class="bi bi-sliders"></i>
                                 </a>
+                                {% else %}
+                                <button type="button" class="btn btn-light border" disabled title="Super Admin only">
+                                    <i class="bi bi-sliders"></i>
+                                </button>
+                                {% endif %}
                                 <a class="btn btn-light border" href="{{ url_for('inventory.edit_product', product_id=p.id) }}" title="Edit Product">
                                     <i class="bi bi-pencil"></i>
                                 </a>
-                                <button class="btn btn-light border text-danger btn-delete-product" data-product-id="{{ p.id }}">
+                                {% if current_user.role == 'SUPER_ADMIN' %}
+                                <button class="btn btn-light border text-danger btn-delete-product" data-product-id="{{ p.id }}" title="Delete Product">
                                     <i class="bi bi-trash"></i>
                                 </button>
+                                {% else %}
+                                <button type="button" class="btn btn-light border text-danger btn-delete-product" disabled title="Super Admin only">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                                {% endif %}
                             </div>
                         </td>
                     </tr>
@@ -310,7 +419,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // 1. Stock Adjustment Logic (+/- buttons) - Use event delegation
     productsTable.addEventListener('click', async function(e) {
         const btn = e.target.closest('.btn-adjust');
-        if (!btn) return;
+        if (!btn || btn.disabled) return;
 
         const productId = btn.dataset.id;
         const delta = btn.dataset.delta;
@@ -347,7 +456,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // 2. Delete Product Logic - Use event delegation
     productsTable.addEventListener('click', async function(e) {
         const btn = e.target.closest('.btn-delete-product');
-        if (!btn) return;
+        if (!btn || btn.disabled) return;
 
         if (!confirm('Are you sure? This will permanently delete the product and its history.')) return;
         
@@ -482,6 +591,251 @@ document.addEventListener('DOMContentLoaded', function() {
             suggestionsBox.classList.add('d-none');
         }
     });
+
+    // 4. View Product Customer Purchases Logic
+    const purchasesModalEl = document.getElementById('productPurchasesModal');
+    const ppProductNameEl = document.getElementById('pp-modal-product-name');
+    const ppProductMetaEl = document.getElementById('pp-modal-product-meta');
+    const ppSummaryCustomersEl = document.getElementById('pp-summary-customers');
+    const ppSummaryQtyEl = document.getElementById('pp-summary-qty');
+    const ppSummaryAmountEl = document.getElementById('pp-summary-amount');
+    const ppSearchInput = document.getElementById('product-purchases-customer-search');
+    const ppClearSearchBtn = document.getElementById('clear-customer-purchase-search');
+    const ppSearchStatusEl = document.getElementById('pp-search-status');
+    const ppLoadingEl = document.getElementById('pp-loading');
+    const ppErrorEl = document.getElementById('pp-error');
+    const ppCustomersContainer = document.getElementById('pp-customers-container');
+
+    let loadedCustomersData = [];
+    let purchasesModalInstance = null;
+
+    function escapeHtml(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function formatPeso(amount) {
+        const num = Number(amount || 0);
+        return '₱' + num.toLocaleString('en-PH', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
+
+    function renderCustomerPurchases(queryText) {
+        const q = (queryText || '').trim().toLowerCase();
+        if (ppClearSearchBtn) {
+            ppClearSearchBtn.classList.toggle('d-none', q.length === 0);
+        }
+
+        const filtered = q
+            ? loadedCustomersData.filter(function(cust) {
+                const haystack = [
+                    cust.name || '',
+                    cust.business_name || '',
+                    cust.customer_code || '',
+                    cust.phone || '',
+                    cust.email || ''
+                ].join(' ').toLowerCase();
+                return haystack.includes(q);
+            })
+            : loadedCustomersData;
+
+        const totalQty = filtered.reduce(function(sum, c) { return sum + Number(c.total_qty || 0); }, 0);
+        const totalAmount = filtered.reduce(function(sum, c) { return sum + Number(c.total_amount || 0); }, 0);
+
+        ppSummaryCustomersEl.textContent = String(filtered.length);
+        ppSummaryQtyEl.textContent = String(totalQty);
+        ppSummaryAmountEl.textContent = formatPeso(totalAmount);
+
+        if (loadedCustomersData.length === 0) {
+            ppSearchStatusEl.textContent = '';
+            ppCustomersContainer.innerHTML =
+                '<div class="text-center text-muted py-4 border rounded bg-light">' +
+                    '<i class="bi bi-bag-x fs-2 d-block mb-2"></i>' +
+                    'No customer purchases recorded for this product yet.' +
+                '</div>';
+            return;
+        }
+
+        if (q) {
+            ppSearchStatusEl.textContent = `Showing ${filtered.length} of ${loadedCustomersData.length} customer(s)`;
+        } else {
+            ppSearchStatusEl.textContent = `Showing all ${loadedCustomersData.length} customer(s)`;
+        }
+
+        if (filtered.length === 0) {
+            ppCustomersContainer.innerHTML =
+                '<div class="text-center text-muted py-4 border rounded bg-light">' +
+                    '<i class="bi bi-search fs-2 d-block mb-2"></i>' +
+                    `No customers matching "<strong>${escapeHtml(queryText.trim())}</strong>".` +
+                '</div>';
+            return;
+        }
+
+        ppCustomersContainer.innerHTML = filtered.map(function(cust) {
+            const nameHtml = cust.customer_url
+                ? `<a href="${escapeHtml(cust.customer_url)}" class="fw-bold text-decoration-none">${escapeHtml(cust.name)}</a>`
+                : `<span class="fw-bold">${escapeHtml(cust.name)}</span>`;
+
+            const metaParts = [];
+            if (cust.business_name && cust.business_name.toLowerCase() !== (cust.name || '').toLowerCase()) {
+                metaParts.push(`<span class="text-muted">${escapeHtml(cust.business_name)}</span>`);
+            }
+            if (cust.customer_code) {
+                metaParts.push(`<code class="small">${escapeHtml(cust.customer_code)}</code>`);
+            }
+            if (cust.phone) {
+                metaParts.push(`<span class="text-muted"><i class="bi bi-telephone me-1"></i>${escapeHtml(cust.phone)}</span>`);
+            }
+            if (cust.is_walkin) {
+                metaParts.push('<span class="badge bg-secondary-subtle text-dark border">Walk-in</span>');
+            }
+
+            const purchaseRowsHtml = (cust.purchases || []).map(function(item) {
+                const sourceBadge = item.source === 'Repair'
+                    ? '<span class="badge bg-info-subtle text-dark border">Repair</span>'
+                    : '<span class="badge bg-primary-subtle text-primary border">Sale</span>';
+                const refHtml = item.reference_url
+                    ? `<a href="${escapeHtml(item.reference_url)}" class="text-decoration-none fw-semibold">${escapeHtml(item.reference)}</a>`
+                    : `<span class="fw-semibold">${escapeHtml(item.reference)}</span>`;
+                return `
+                    <tr>
+                        <td class="text-nowrap small">${escapeHtml(item.purchased_at || '—')}</td>
+                        <td class="text-nowrap">${refHtml}</td>
+                        <td>${sourceBadge}</td>
+                        <td class="small text-muted">${escapeHtml(item.department || '—')}</td>
+                        <td class="text-center fw-semibold">${escapeHtml(item.qty)}</td>
+                        <td class="text-end text-nowrap">${formatPeso(item.unit_price)}</td>
+                        <td class="text-end text-nowrap fw-semibold">${formatPeso(item.line_total)}</td>
+                        <td class="text-end"><span class="badge bg-light text-dark border">${escapeHtml(item.status || '—')}</span></td>
+                    </tr>
+                `;
+            }).join('');
+
+            return `
+                <div class="card mb-3 border shadow-sm">
+                    <div class="card-header bg-light py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div>
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <i class="bi bi-person-circle text-primary"></i>
+                                ${nameHtml}
+                            </div>
+                            ${metaParts.length ? `<div class="small mt-1 d-flex flex-wrap align-items-center gap-2">${metaParts.join(' <span class="text-muted">&bull;</span> ')}</div>` : ''}
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <span class="badge bg-primary-subtle text-primary border">Qty: ${escapeHtml(cust.total_qty)}</span>
+                            <span class="badge bg-success-subtle text-success border">${formatPeso(cust.total_amount)}</span>
+                            <span class="badge bg-secondary-subtle text-dark border">${escapeHtml(cust.purchase_count)} record(s)</span>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Reference</th>
+                                    <th>Type</th>
+                                    <th>Department</th>
+                                    <th class="text-center">Qty</th>
+                                    <th class="text-end">Unit Price</th>
+                                    <th class="text-end">Total</th>
+                                    <th class="text-end">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${purchaseRowsHtml}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    if (ppSearchInput) {
+        ppSearchInput.addEventListener('input', function() {
+            renderCustomerPurchases(this.value);
+        });
+    }
+
+    if (ppClearSearchBtn && ppSearchInput) {
+        ppClearSearchBtn.addEventListener('click', function() {
+            ppSearchInput.value = '';
+            renderCustomerPurchases('');
+            ppSearchInput.focus();
+        });
+    }
+
+    if (productsTable && purchasesModalEl) {
+        productsTable.addEventListener('click', async function(e) {
+            const btn = e.target.closest('.btn-view-product');
+            if (!btn) return;
+
+            const productId = btn.dataset.productId;
+            const productName = btn.dataset.productName || 'Product';
+            const productSku = btn.dataset.productSku || '';
+
+            ppProductNameEl.textContent = productName;
+            ppProductMetaEl.innerHTML = productSku
+                ? `<span>SKU: <code>${escapeHtml(productSku)}</code></span>`
+                : '';
+
+            loadedCustomersData = [];
+            if (ppSearchInput) ppSearchInput.value = '';
+            if (ppClearSearchBtn) ppClearSearchBtn.classList.add('d-none');
+            ppSearchStatusEl.textContent = '';
+            ppSummaryCustomersEl.textContent = '0';
+            ppSummaryQtyEl.textContent = '0';
+            ppSummaryAmountEl.textContent = '₱0.00';
+            ppErrorEl.classList.add('d-none');
+            ppErrorEl.textContent = '';
+            ppCustomersContainer.innerHTML = '';
+            ppLoadingEl.classList.remove('d-none');
+
+            if (!purchasesModalInstance && window.bootstrap && window.bootstrap.Modal) {
+                purchasesModalInstance = new window.bootstrap.Modal(purchasesModalEl);
+            }
+            if (purchasesModalInstance) {
+                purchasesModalInstance.show();
+            }
+
+            try {
+                const response = await fetch(`/inventory/products/${encodeURIComponent(productId)}/purchases`, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                if (!response.ok) {
+                    throw new Error(`Failed to load purchases (HTTP ${response.status})`);
+                }
+                const data = await response.json();
+                if (!data.success) {
+                    throw new Error(data.message || 'Unable to load customer purchases.');
+                }
+
+                const p = data.product || {};
+                ppProductNameEl.textContent = p.name || productName;
+                const metaBits = [];
+                if (p.sku) metaBits.push(`<span>SKU: <code>${escapeHtml(p.sku)}</code></span>`);
+                if (p.category) metaBits.push(`<span class="badge bg-secondary-subtle text-dark border">${escapeHtml(p.category)}</span>`);
+                metaBits.push(`<span>Price: <strong>${formatPeso(p.sell_price)}</strong></span>`);
+                metaBits.push(`<span>Stock: <strong>${escapeHtml(p.stock_on_hand)}</strong></span>`);
+                ppProductMetaEl.innerHTML = metaBits.join(' <span class="text-muted">&bull;</span> ');
+
+                loadedCustomersData = Array.isArray(data.customers) ? data.customers : [];
+                ppLoadingEl.classList.add('d-none');
+                renderCustomerPurchases(ppSearchInput ? ppSearchInput.value : '');
+            } catch (err) {
+                console.error('Load product purchases error:', err);
+                ppLoadingEl.classList.add('d-none');
+                ppErrorEl.textContent = err.message || 'Error loading customer purchases.';
+                ppErrorEl.classList.remove('d-none');
+            }
+        });
+    }
 
     // 3. Delete Category Logic - Use event delegation
     document.addEventListener('click', async function(e) {

@@ -26,7 +26,7 @@
             <a href="{% if back_url %}{{ back_url }}{% else %}{{ url_for(redirect_to or 'sales.sales_list') }}{% endif %}" class="btn btn-light">
                 <i class="bi bi-list"></i> Back
             </a>
-            {% if current_user.role == 'ADMIN' %}
+            {% if current_user.role in ['SUPER_ADMIN', 'ADMIN'] %}
             {% if sale.revoked_items %}
             <a href="{{ url_for('sales.revocation_history', sale_id=sale.id) }}" class="btn btn-outline-warning ms-1">
                 <i class="bi bi-clock-history"></i> Revocation History ({{ sale.revoked_items|length }})
@@ -136,7 +136,7 @@
                         <th class="text-center" style="font-size: 0.85rem;">Qty</th>
                         <th class="text-end" style="font-size: 0.85rem;">Unit Price</th>
                         <th class="text-end">Total</th>
-                        {% if current_user.role in ['ADMIN', 'SALES'] and sale.active_items %}
+                        {% if current_user.role in ['SUPER_ADMIN', 'ADMIN', 'SALES'] and sale.active_items %}
                         <th class="text-center d-print-none" style="font-size: 0.85rem;">Action</th>
                         {% endif %}
                     </tr>
@@ -151,7 +151,7 @@
                         <td class="text-center" style="font-size: 0.9rem;">{{ item.qty }}</td>
                         <td class="text-end" style="font-size: 0.9rem;">₱{{ "%.2f"|format(item.unit_price) }}</td>
                         <td class="text-end" style="font-size: 0.9rem;"><strong>₱{{ "%.2f"|format(item.line_total) }}</strong></td>
-                        {% if current_user.role in ['ADMIN', 'SALES'] %}
+                        {% if current_user.role in ['SUPER_ADMIN', 'ADMIN', 'SALES'] %}
                         <td class="text-center d-print-none">
                             <button type="button" class="btn btn-sm btn-outline-danger revoke-item-btn" 
                                     data-item-id="{{ item.id }}" 

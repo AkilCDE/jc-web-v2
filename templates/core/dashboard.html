@@ -267,8 +267,8 @@
 </style>
 
 
-<!-- ADMIN DASHBOARD -->
-{% if current_user.role == 'ADMIN' %}
+<!-- ADMIN / SUPER ADMIN DASHBOARD -->
+{% if current_user.role in ['SUPER_ADMIN', 'ADMIN'] %}
 <div role="region" aria-label="Admin Dashboard Controls">
     <div class="row g-3">
         <!-- Repairs Card -->
@@ -303,9 +303,15 @@
                         <p class="card-text">Stock management</p>
                     </a>
                     <div class="mt-2">
+                        {% if current_user.role == 'SUPER_ADMIN' %}
                         <a class="btn btn-success btn-sm w-100" href="{{ url_for('inventory.add_product') }}">
                             <i class="bi bi-plus-circle" aria-hidden="true"></i> Add
                         </a>
+                        {% else %}
+                        <button type="button" class="btn btn-success btn-sm w-100" disabled title="Super Admin only">
+                            <i class="bi bi-plus-circle" aria-hidden="true"></i> Add
+                        </button>
+                        {% endif %}
                     </div>
                 </div>
             </div>

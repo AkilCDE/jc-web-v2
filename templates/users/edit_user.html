@@ -36,7 +36,7 @@
                                 {% if is_self %}disabled{% endif %}>
                             {% for r in roles %}
                             <option value="{{ r }}" {% if user.role == r %}selected{% endif %}>
-                                {{ r }}
+                                {{ 'SUPER ADMIN' if r == 'SUPER_ADMIN' else r }}
                             </option>
                             {% endfor %}
                         </select>

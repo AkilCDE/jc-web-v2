@@ -1,14 +1,21 @@
 from __future__ import annotations
 
+from datetime import datetime, timedelta
+from decimal import Decimal
+from typing import Any
+
 from flask import render_template, request, redirect, url_for, flash, jsonify, current_app as app
 from flask_login import login_required
 from app.extensions import db
+from app.models.customer import Customer, Department
 from app.models.inventory import Category, Product
+from app.models.repair import Device, RepairPartUsed
+from app.models.sales import Sale, SaleItem
 from app.services.authz import roles_required
 from app.services.guards import require_inventory_edit_enabled
 from app.services.stock import stock_in, StockError, adjust_stock
 from app.services.financials import safe_decimal
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from sqlalchemy.orm import joinedload
 
 from . import inventory_bp
@@ -96,10 +103,245 @@ def search_suggestions():
     ])
 
 
+def _format_ph_datetime(dt: datetime | None) -> str:
+    """Format a UTC datetime in Philippine Time (UTC+8)."""
+    if dt is None:
+        return ""
+    return (dt + timedelta(hours=8)).strftime("%Y-%m-%d %I:%M %p")
+
+
+@inventory_bp.route("/products/<int:product_id>/purchases", methods=["GET"])
+@login_required
+@roles_required("ADMIN", "SALES")
+def product_customer_purchases(product_id: int):
+    """Return all customer purchases of a product, grouped by customer."""
+    product = Product.query.options(joinedload(Product.category)).get_or_404(product_id)  # type: ignore[arg-type]
+    q = (request.args.get("q") or "").strip()
+    q_lower = q.lower()
+
+    sale_rows = (
+        db.session.query(SaleItem, Sale, Customer, Department)
+        .join(Sale, SaleItem.sale_id == Sale.id)
+        .outerjoin(Customer, Sale.customer_id == Customer.id)
+        .outerjoin(Department, Sale.department_id == Department.id)
+        .filter(
+            SaleItem.product_id == product.id,
+            SaleItem.revoked_at.is_(None),
+            or_(Sale.status.is_(None), ~func.upper(Sale.status).in_(["VOID", "DRAFT"])),
+        )
+        .order_by(Sale.created_at.desc(), SaleItem.id.desc())
+        .all()
+    )
+
+    repair_rows = (
+        db.session.query(RepairPartUsed, Device, Customer, Department)
+        .join(Device, RepairPartUsed.device_id == Device.id)
+        .outerjoin(Customer, Device.customer_id == Customer.id)
+        .outerjoin(Department, Device.department_id == Department.id)
+        .filter(RepairPartUsed.product_id == product.id)
+        .order_by(RepairPartUsed.created_at.desc(), RepairPartUsed.id.desc())
+        .all()
+    )
+
+    grouped: dict[tuple[str, int], dict[str, Any]] = {}
+
+    def _get_or_create_group(customer: Customer | None) -> dict[str, Any]:
+        if customer is not None:
+            key = ("customer", int(customer.id))
+            if key not in grouped:
+                grouped[key] = {
+                    "customer_id": customer.id,
+                    "customer_code": customer.customer_code,
+                    "name": customer.display_name or "Unnamed Customer",
+                    "business_name": customer.business_name or "",
+                    "phone": customer.phone or "",
+                    "email": customer.email or "",
+                    "is_walkin": False,
+                    "customer_url": url_for("customers.customer_detail", customer_id=customer.id),
+                    "total_qty": 0,
+                    "total_amount": Decimal("0.00"),
+                    "purchase_count": 0,
+                    "_last_dt": None,
+                    "purchases": [],
+                }
+            return grouped[key]
+
+        key = ("walkin", 0)
+        if key not in grouped:
+            grouped[key] = {
+                "customer_id": None,
+                "customer_code": "",
+                "name": "Walk-in Customer",
+                "business_name": "",
+                "phone": "",
+                "email": "",
+                "is_walkin": True,
+                "customer_url": None,
+                "total_qty": 0,
+                "total_amount": Decimal("0.00"),
+                "purchase_count": 0,
+                "_last_dt": None,
+                "purchases": [],
+            }
+        return grouped[key]
+
+    def _record_purchase(
+        customer: Customer | None,
+        *,
+        source: str,
+        reference: str,
+        reference_url: str,
+        department_name: str,
+        qty: int,
+        unit_price: Decimal,
+        line_total: Decimal,
+        status: str,
+        purchased_dt: datetime | None,
+    ) -> None:
+        group = _get_or_create_group(customer)
+        group["total_qty"] += qty
+        group["total_amount"] += line_total
+        group["purchase_count"] += 1
+        if purchased_dt is not None and (group["_last_dt"] is None or purchased_dt > group["_last_dt"]):
+            group["_last_dt"] = purchased_dt
+        group["purchases"].append({
+            "source": source,
+            "reference": reference,
+            "reference_url": reference_url,
+            "department": department_name,
+            "qty": qty,
+            "unit_price": float(unit_price),
+            "line_total": float(line_total),
+            "status": status,
+            "purchased_at": _format_ph_datetime(purchased_dt),
+            "_dt": purchased_dt,
+        })
+
+    for item, sale, customer, department in sale_rows:
+        qty = int(item.qty or 0)
+        unit_price = safe_decimal(item.unit_price, "0.00")
+        line_total = (
+            safe_decimal(item.line_total, "0.00")
+            if item.line_total is not None
+            else (unit_price * qty)
+        )
+        _record_purchase(
+            customer,
+            source="Sale",
+            reference=sale.invoice_no or f"Sale #{sale.id}",
+            reference_url=url_for("sales.invoice", sale_id=sale.id),
+            department_name=department.name if department else "",
+            qty=qty,
+            unit_price=unit_price,
+            line_total=line_total,
+            status=(sale.status or "PAID"),
+            purchased_dt=sale.created_at,
+        )
+
+    for part, device, customer, department in repair_rows:
+        qty = int(part.qty or 0)
+        unit_price = safe_decimal(part.unit_price, "0.00")
+        line_total = (
+            safe_decimal(part.line_total, "0.00")
+            if part.line_total is not None
+            else (unit_price * qty)
+        )
+        _record_purchase(
+            customer,
+            source="Repair",
+            reference=device.ticket_number or f"Repair #{device.id}",
+            reference_url=url_for("repairs.repair_detail", device_id=device.id),
+            department_name=department.name if department else "",
+            qty=qty,
+            unit_price=unit_price,
+            line_total=line_total,
+            status=(device.status or "Received"),
+            purchased_dt=part.created_at or device.created_at,
+        )
+
+    groups_list = list(grouped.values())
+
+    if q_lower:
+        filtered_groups = []
+        for g in groups_list:
+            haystack = " ".join([
+                g["name"] or "",
+                g["business_name"] or "",
+                g["customer_code"] or "",
+                g["phone"] or "",
+                g["email"] or "",
+            ]).lower()
+            if q_lower in haystack:
+                filtered_groups.append(g)
+        groups_list = filtered_groups
+
+    groups_list.sort(
+        key=lambda g: (
+            g["_last_dt"] is not None,
+            g["_last_dt"] or datetime.min,
+        ),
+        reverse=True,
+    )
+
+    total_qty = 0
+    total_amount = Decimal("0.00")
+    total_purchases = 0
+    serialized_customers: list[dict[str, Any]] = []
+
+    for g in groups_list:
+        g["purchases"].sort(
+            key=lambda p: (p["_dt"] is not None, p["_dt"] or datetime.min),
+            reverse=True,
+        )
+        clean_purchases = [
+            {k: v for k, v in p.items() if k != "_dt"}
+            for p in g["purchases"]
+        ]
+        total_qty += g["total_qty"]
+        total_amount += g["total_amount"]
+        total_purchases += g["purchase_count"]
+
+        serialized_customers.append({
+            "customer_id": g["customer_id"],
+            "customer_code": g["customer_code"],
+            "name": g["name"],
+            "business_name": g["business_name"],
+            "phone": g["phone"],
+            "email": g["email"],
+            "is_walkin": g["is_walkin"],
+            "customer_url": g["customer_url"],
+            "total_qty": g["total_qty"],
+            "total_amount": float(g["total_amount"]),
+            "purchase_count": g["purchase_count"],
+            "last_purchased_at": _format_ph_datetime(g["_last_dt"]),
+            "purchases": clean_purchases,
+        })
+
+    return jsonify({
+        "success": True,
+        "product": {
+            "id": product.id,
+            "name": product.name,
+            "sku": product.sku or "",
+            "category": product.category.name if product.category else "Uncategorized",
+            "sell_price": float(safe_decimal(product.sell_price, "0.00")),
+            "stock_on_hand": int(product.stock_on_hand or 0),
+        },
+        "query": q,
+        "summary": {
+            "customer_count": len(serialized_customers),
+            "purchase_count": total_purchases,
+            "total_qty": total_qty,
+            "total_amount": float(total_amount),
+        },
+        "customers": serialized_customers,
+    })
+
+
 
 @inventory_bp.route('/products/<int:product_id>/adjust', methods=['POST'])
 @login_required
-@roles_required('ADMIN', 'SALES')
+@roles_required('SUPER_ADMIN')
 @require_inventory_edit_enabled
 def ajax_adjust_product(product_id):
     data = request.get_json() or {}
@@ -133,7 +375,7 @@ def ajax_adjust_product(product_id):
 
 @inventory_bp.route('/products/add_quick', methods=['POST'])
 @login_required
-@roles_required('ADMIN', 'SALES')
+@roles_required('SUPER_ADMIN')
 @require_inventory_edit_enabled
 def add_product_quick():
     data = request.get_json() or request.form
@@ -172,7 +414,7 @@ def add_product_quick():
 
 @inventory_bp.route("/categories/<int:category_id>/delete", methods=["POST"])
 @login_required
-@roles_required("ADMIN")
+@roles_required("SUPER_ADMIN")
 @require_inventory_edit_enabled
 def delete_category(category_id: int):
     """Delete a category and cascade-delete all associated products.
@@ -246,7 +488,7 @@ def add_category_quick():
 
 @inventory_bp.route('/products/<int:product_id>/delete', methods=['POST'])
 @login_required
-@roles_required('ADMIN')
+@roles_required('SUPER_ADMIN')
 @require_inventory_edit_enabled
 def delete_product(product_id: int):
     from app.models.inventory import StockMovement
@@ -289,7 +531,7 @@ def delete_product(product_id: int):
 
 @inventory_bp.route('/products/bulk-delete', methods=['POST'])
 @login_required
-@roles_required('ADMIN')
+@roles_required('SUPER_ADMIN')
 @require_inventory_edit_enabled
 def bulk_delete_products():
     """Delete multiple products at once.
@@ -359,7 +601,7 @@ def bulk_delete_products():
 
 @inventory_bp.route("/products/add", methods=["GET", "POST"])
 @login_required
-@roles_required("ADMIN", "SALES")
+@roles_required("SUPER_ADMIN")
 @require_inventory_edit_enabled
 def add_product():
     categories = Category.query.filter_by(is_active=True).order_by(Category.name).all()
@@ -453,7 +695,7 @@ def edit_product(product_id: int):
 
 @inventory_bp.route("/stock-in", methods=["GET", "POST"])
 @login_required
-@roles_required("ADMIN", "SALES")
+@roles_required("SUPER_ADMIN")
 @require_inventory_edit_enabled
 def stock_in_page():
     products_list = Product.query.filter_by(is_active=True, is_service=False).order_by(Product.name).all()
@@ -490,7 +732,7 @@ def stock_in_page():
 
 @inventory_bp.route("/adjust-stock", methods=["GET", "POST"])
 @login_required
-@roles_required("ADMIN", "SALES")
+@roles_required("SUPER_ADMIN")
 @require_inventory_edit_enabled
 def adjust_stock_page():
     products_list = Product.query.filter_by(is_active=True, is_service=False).order_by(Product.name).all()

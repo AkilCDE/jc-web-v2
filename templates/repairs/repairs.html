@@ -11,8 +11,8 @@
 </div>
 
 <!-- Search form -->
-<form method="GET" id="repairs-filter-form" class="row g-2 mb-3">
-    <div class="col-md-4 position-relative">
+<form method="GET" id="repairs-filter-form" class="row g-2 mb-3 align-items-start">
+    <div class="col-md-3 position-relative">
         <div class="input-group input-group-lg shadow-sm" style="border-radius: 8px; overflow: hidden;">
             <span class="input-group-text bg-white border-end-0">
                 <i class="bi bi-search text-secondary"></i>
@@ -22,7 +22,7 @@
                 autocomplete="off" aria-label="Search repairs by ticket, customer name, company, or model"
                 hx-get="{{ url_for('repairs.repairs') }}" hx-trigger="keyup changed delay:500ms, search"
                 hx-target=".table-responsive" hx-select=".table-responsive"
-                hx-include="#repairs-status-filter, #repairs-date-from, #repairs-date-to, #show-archived"
+                hx-include="#repairs-status-filter, #repairs-technician-filter, #repairs-date-from, #repairs-date-to, #show-archived"
                 hx-push-url="true" style="font-size: 1rem;">
         </div>
         <div id="repairs-search-results" class="list-group position-absolute w-100"
@@ -45,6 +45,16 @@
         </div>
     </div>
     <div class="col-md-2">
+        <select id="repairs-technician-filter" name="technician_id" class="form-select" data-auto-submit="true" aria-label="Sort by Technicians">
+            <option value="">Sort by Technicians</option>
+            <option value="az" {% if technician_id=='az' %}selected{% endif %}>All Technicians (A–Z)</option>
+            <option value="unassigned" {% if technician_id=='unassigned' %}selected{% endif %}>Unassigned</option>
+            {% for tech in technicians %}
+            <option value="{{ tech.id }}" {% if technician_id==(tech.id|string) %}selected{% endif %}>{{ tech.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-2">
         <input type="date" id="repairs-date-from" name="date_from" class="form-control" data-auto-submit="true"
             value="{{ date_from or '' }}">
     </div>
@@ -52,8 +62,8 @@
         <input type="date" id="repairs-date-to" name="date_to" class="form-control" data-auto-submit="true"
             value="{{ date_to or '' }}">
     </div>
-    <div class="col-md-2 d-grid">
-        <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-search"></i> Search</button>
+    <div class="col-md-1 d-grid">
+        <button class="btn btn-outline-secondary px-2 text-nowrap" type="submit"><i class="bi bi-search"></i> Search</button>
     </div>
 </form>
 
