@@ -403,3 +403,124 @@ def test_added_parts_displayed_in_financial_summary_and_receipt(app, logged_in_c
     del_data = json.loads(del_resp.data)
     assert del_data["success"] is True
     assert del_data["parts"] == []
+
+
+def test_paid_and_completed_revert_remains_editable_and_allows_adding_parts(app, logged_in_client):
+    """After Paid & Completed, reverting (via Revert button or status dropdown) must fully unlock edits and adding parts."""
+    import uuid
+    from datetime import datetime
+    from app.models.repair_payment import RepairPayment
+
+    client = logged_in_client
+    uid = uuid.uuid4().hex[:6]
+
+    with app.app_context():
+        prod = Product(
+            name=f"RevertPart {uid}",
+            sku=f"RP-{uid}",
+            cost_price=Decimal("100.00"),
+            sell_price=Decimal("200.00"),
+            stock_on_hand=10,
+            is_active=True,
+            is_service=False,
+        )
+        d1 = Device(
+            ticket_number=f"T-PAIDCOMP-1-{uid}",
+            customer_id=1,
+            device_type="laptop",
+            brand="OldBrand",
+            issue_description="paid completed revert button",
+            status="Completed",
+            is_archived=True,
+            repair_cost=Decimal("500.00"),
+            total_cost=Decimal("500.00"),
+            deposit_paid=Decimal("500.00"),
+            balance_due=Decimal("0.00"),
+            payment_status="Paid",
+            full_payment_at=datetime.utcnow(),
+        )
+        d2 = Device(
+            ticket_number=f"T-PAIDCOMP-2-{uid}",
+            customer_id=1,
+            device_type="printer",
+            brand="WaivedBrand",
+            issue_description="pulled out status revert",
+            status="Pulled out",
+            is_archived=True,
+            charge_waived=True,
+            total_cost=Decimal("0.00"),
+            balance_due=Decimal("0.00"),
+            payment_status="Paid",
+        )
+        db.session.add_all([prod, d1, d2])
+        db.session.flush()
+        db.session.add(RepairPayment(device_id=d1.id, amount=Decimal("500.00"), method="Cash"))
+        db.session.commit()
+        prod_id = prod.id
+        d1_id = d1.id
+        d2_id = d2.id
+
+    # 1. While Paid & Completed, AJAX add-part returns JSON 400 error (not HTML redirect)
+    blocked = add_part(client, d1_id, prod_id, qty=1, ajax=True)
+    assert blocked.status_code == 400
+    assert blocked.get_json()["success"] is False
+
+    # 2. Revert via /revert button -> status moves off Completed, payment/archive cleared
+    rv = revert_repair(client, d1_id)
+    assert rv.status_code == 200
+
+    with app.app_context():
+        dev1 = Device.query.get(d1_id)
+        assert dev1.status == "Repairing"
+        assert dev1.is_archived is False
+        assert dev1.payment_status == "Pending"
+        assert dev1.deposit_paid == Decimal("0.00")
+        assert RepairPayment.query.filter_by(device_id=d1_id).count() == 0
+
+    # Saving status/notes afterwards must NOT re-archive the repair
+    save_notes = client.post(
+        f"/repairs/{d1_id}/status",
+        data={"status": "Repairing", "repair_cost": "600.00", "technician_notes": "re-checking"},
+        follow_redirects=True,
+    )
+    assert save_notes.status_code == 200
+    with app.app_context():
+        dev1 = Device.query.get(d1_id)
+        assert dev1.is_archived is False
+        assert dev1.payment_status == "Pending"
+
+    # Editing device details and adding parts both succeed after revert
+    edit_resp = client.post(
+        f"/repairs/{d1_id}/update-details",
+        data={"device_type": "laptop", "brand": "UpdatedBrand", "issue_description": "updated"},
+        follow_redirects=True,
+    )
+    assert edit_resp.status_code == 200
+    add_ok = add_part(client, d1_id, prod_id, qty=1, ajax=True)
+    assert add_ok.status_code == 200
+    assert add_ok.get_json()["success"] is True
+
+    with app.app_context():
+        dev1 = Device.query.get(d1_id)
+        assert dev1.brand == "UpdatedBrand"
+        assert dev1.parts_cost == Decimal("200.00")
+
+    # 3. Reverting a Pulled out / waived repair via status dropdown back to Repairing also unlocks it
+    status_revert = client.post(
+        f"/repairs/{d2_id}/status",
+        data={"status": "Repairing", "repair_cost": "300.00"},
+        follow_redirects=True,
+    )
+    assert status_revert.status_code == 200
+
+    with app.app_context():
+        dev2 = Device.query.get(d2_id)
+        assert dev2.status == "Repairing"
+        assert dev2.is_archived is False
+        assert dev2.charge_waived is False
+        assert dev2.payment_status == "Pending"
+        assert dev2.repair_cost == Decimal("300.00")
+
+    add_ok_2 = add_part(client, d2_id, prod_id, qty=1, ajax=True)
+    assert add_ok_2.status_code == 200
+    assert add_ok_2.get_json()["success"] is True

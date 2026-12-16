@@ -607,9 +607,18 @@ def test_super_admin_has_full_access_and_inventory_add_remove(client):
         r = client.get(path)
         assert r.status_code == 200, f'Expected 200 for SUPER_ADMIN on {path}, got {r.status_code}'
 
-    # Dashboard Inventory Add button is an active link for Super Admin
+    # Revamped dashboard shows sales graph and reports
     dash_html = client.get('/').data.decode('utf-8')
-    assert 'href="/inventory/products/add"' in dash_html
+    assert 'Sales &amp; Reports Dashboard' in dash_html
+    assert 'id="salesTrendChart"' in dash_html
+    assert 'id="dashboard-chart-data"' in dash_html
+    assert 'Top Selling Products' in dash_html
+    assert 'Recent Sales &amp; Payments Report' in dash_html
+
+    # Period selector works cleanly
+    dash_7d = client.get('/?days=7')
+    assert dash_7d.status_code == 200
+    assert b'Last 7 days performance' in dash_7d.data
 
     # Users create page allows assigning SUPER_ADMIN role
     users_create_html = client.get('/users/create').data.decode('utf-8')
@@ -730,7 +739,7 @@ def test_admin_and_other_roles_cannot_add_decrease_or_remove_inventory(logged_in
     # 1. Verify ADMIN is restricted on inventory add/decrease/remove
     _assert_inventory_locked_for_current_user()
     dash_html = client.get('/').data.decode('utf-8')
-    assert 'href="/inventory/products/add"' not in dash_html
+    assert 'id="salesTrendChart"' in dash_html
 
     # ADMIN cannot assign SUPER_ADMIN role
     users_create_html = client.get('/users/create').data.decode('utf-8')

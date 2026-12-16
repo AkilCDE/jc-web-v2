@@ -639,6 +639,9 @@ def repair_detail(device_id: int):
 @roles_required("ADMIN", "TECH")
 def update_status(device_id: int):
     device = Device.query.get_or_404(device_id)
+    old_status = device.status
+    was_archived = bool(device.is_archived)
+    was_waived = bool(device.charge_waived)
     new_status = request.form.get("status", device.status)
 
     # Store original costs to detect if they changed
@@ -649,14 +652,36 @@ def update_status(device_id: int):
     device.technician_notes = request.form.get("technician_notes", device.technician_notes)
     device.solution_applied = request.form.get("solution_applied", device.solution_applied)
 
+    reverted_to_active = False
+    terminal_statuses = ("Completed", "Pulled out", "Beyond repair")
+
     # If device was pulled out (or marked beyond repair) it becomes free of charge
-    if new_status in ('Pulled out', 'Beyond repair'):
+    if new_status in ("Pulled out", "Beyond repair"):
         device.charge_waived = True
         # clear monetary fields
         device.diagnostic_fee = Decimal('0.00')
         device.repair_cost = Decimal('0.00')
         device.parts_cost = Decimal('0.00')
         device.deposit_paid = Decimal('0.00')
+    else:
+        # Moving away from Pulled out / Beyond repair clears waived charges
+        if was_waived:
+            device.charge_waived = False
+
+        # If reverting a Completed/archived/waived repair back to an active status,
+        # unlock it completely so device details, costs, and parts can be edited again.
+        if (old_status in terminal_statuses or was_archived) and new_status not in terminal_statuses:
+            device.is_archived = False
+            device.claimed_on_credit = False
+            device.actual_completion = None
+            device.released_at = None
+            if device.payment_status == "Paid" or was_waived:
+                device.payment_status = "Pending"
+                device.deposit_paid = Decimal("0.00")
+                device.deposit_paid_at = None
+                device.full_payment_at = None
+                RepairPayment.query.filter_by(device_id=device.id).delete(synchronize_session=False)
+                reverted_to_active = True
 
     # Automatically archive Completed repairs and also archive when device is Pulled out;
     # unarchive if status changes away from Completed or Pulled out
@@ -667,18 +692,22 @@ def update_status(device_id: int):
     if not device.charge_waived:
         device.diagnostic_fee = safe_decimal(request.form.get("diagnostic_fee"), str(device.diagnostic_fee or "0.00"))
         device.repair_cost = safe_decimal(request.form.get("repair_cost"), str(device.repair_cost or "0.00"))
+        # Recalculate parts_cost from existing part rows if previously waived
+        if was_waived and device.parts_used_rows:
+            device.parts_cost = sum((row.line_total for row in device.parts_used_rows), start=Decimal("0.00"))
 
-    # Only recompute financials if:
-    # 1. Status changed to "Pulled out" or "Beyond repair" (charge_waived scenario), OR
-    # 2. Diagnostic fee or repair cost actually changed
+    # Recompute financials if waived, reverted from terminal/waived state, or costs changed
     costs_changed = (device.diagnostic_fee != old_diagnostic_fee or device.repair_cost != old_repair_cost)
-    if new_status in ('Pulled out', 'Beyond repair') or costs_changed:
+    if new_status in ("Pulled out", "Beyond repair") or costs_changed or was_waived or reverted_to_active:
         recompute_repair_financials(device)
 
     device.touch()
     db.session.commit()
 
-    flash("Repair updated.", "success")
+    if reverted_to_active:
+        flash("Repair reverted to active editable state — you can now edit details and add or modify parts.", "success")
+    else:
+        flash("Repair updated.", "success")
     return redirect(url_for("repairs.repair_detail", device_id=device.id))
 
 
@@ -801,21 +830,25 @@ def update_technician_name(device_id: int):
 @roles_required("ADMIN", "TECH")
 def add_part_used(device_id: int):
     device = Device.query.get_or_404(device_id)
+    is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json
+
+    def _error_response(message: str, status_code: int = 400):
+        if is_ajax:
+            return jsonify({"success": False, "message": message}), status_code
+        flash(message, "danger")
+        return redirect(url_for("repairs.repair_detail", device_id=device.id))
 
     # Disallow adding parts to a processed/paid repair. Revert to enable edits.
     if device.payment_status == 'Paid' or device.is_archived:
-        flash('Cannot add parts to a processed/paid repair. Revert the repair to allow edits.', 'danger')
-        return redirect(url_for('repairs.repair_detail', device_id=device.id))
+        return _error_response('Cannot add parts to a processed/paid repair. Revert the repair to allow edits.')
 
     product_id_str = request.form.get("product_id")
     if not product_id_str:
-        flash("Product ID is required.", "danger")
-        return redirect(url_for("repairs.repair_detail", device_id=device.id))
+        return _error_response("Product ID is required.")
     product_id = int(product_id_str)
     qty = int(request.form.get("qty") or 0)
     if qty <= 0:
-        flash("Quantity must be greater than 0.", "danger")
-        return redirect(url_for("repairs.repair_detail", device_id=device.id))
+        return _error_response("Quantity must be greater than 0.")
 
     product = Product.query.get_or_404(product_id)
 
@@ -827,8 +860,7 @@ def add_part_used(device_id: int):
         stock_out(product, qty, reference_type="REPAIR", reference_id=device.id, notes=f"Ticket {device.ticket_number}")
     except StockError as e:
         db.session.rollback()
-        flash(str(e), "danger")
-        return redirect(url_for("repairs.repair_detail", device_id=device.id))
+        return _error_response(str(e))
 
     # Create the RepairPartUsed row and flush so relationships/ids are available
     new_part = RepairPartUsed(
@@ -1184,28 +1216,51 @@ def delete_part(device_id: int, part_id: int):
 
 @repairs_bp.route("/<int:device_id>/revert", methods=["POST"])
 @login_required
-@roles_required("ADMIN")
+@roles_required("ADMIN", "TECH")
 def revert_repair(device_id: int):
-    """Revert a processed/paid repair back to editable state."""
+    """Revert a processed/paid/completed/archived repair back to an editable active state."""
     device = Device.query.get_or_404(device_id)
 
-    if device.payment_status != 'Paid' and not device.is_archived:
+    terminal_statuses = ("Completed", "Pulled out", "Beyond repair")
+    if (
+        device.payment_status != 'Paid'
+        and not device.is_archived
+        and not device.charge_waived
+        and not device.claimed_on_credit
+        and device.status not in terminal_statuses
+    ):
         flash('Repair is already editable.', 'info')
         return redirect(url_for('repairs.repair_detail', device_id=device.id))
 
-    # Clear paid/archived flags so edits are allowed
+    # Move terminal status back to an active status so saving updates won't re-archive it
+    if device.status in terminal_statuses:
+        device.status = 'Repairing'
+
+    # Clear paid/archived/waived/credit flags and timestamps so edits & adding parts are allowed
+    was_waived = bool(device.charge_waived)
     device.payment_status = 'Pending'
     device.is_archived = False
-
-    # Clear recorded payment/deposit so the repair becomes unpaid and editable
+    device.charge_waived = False
+    device.claimed_on_credit = False
     device.deposit_paid = Decimal('0.00')
+    device.deposit_paid_at = None
+    device.full_payment_at = None
+    device.actual_completion = None
+    device.released_at = None
 
-    # Recompute financials (will set balance_due and status accordingly) and persist
+    # Restore parts_cost from existing part rows if previously zeroed by charge_waived
+    if was_waived and device.parts_used_rows:
+        device.parts_cost = sum((row.line_total for row in device.parts_used_rows), start=Decimal('0.00'))
+
+    # Clear recorded RepairPayment rows for this reverted repair
+    RepairPayment.query.filter_by(device_id=device.id).delete(synchronize_session=False)
+
+    # Recompute financials (sets balance_due and Pending status) and persist
     recompute_repair_financials(device)
     device.touch()
     db.session.commit()
 
-    flash('Repair reverted to editable state — payment cleared. You can now edit parts and prices and accept new payments.', 'success')
+    flash('Repair reverted to editable state — status set to Repairing and payment cleared. You can now edit details, add/edit parts, and accept new payments.', 'success')
     return redirect(url_for('repairs.repair_detail', device_id=device.id))
 
 

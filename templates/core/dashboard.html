@@ -3,548 +3,873 @@
 {% block title %}Dashboard - JC Icons{% endblock %}
 
 {% block content %}
-<!-- Page Header -->
-<div class="mb-5">
-  <div class="d-flex justify-content-between align-items-start">
-    <div>
-      <h1 class="m-0 d-flex align-items-center gap-2 mb-2">
-        <i class="bi bi-speedometer2"></i>
-        <span>Dashboard</span>
-      </h1>
-      <p class="text-muted mb-0" style="font-size: 0.9rem;">
-        <i class="bi bi-person-circle"></i> <strong>{{ current_user.full_name }}</strong> • {{ current_user.role }}
-      </p>
-    </div>
-    <div class="d-none d-sm-block">
-      <span class="badge" style="padding: 0.6rem 1.2rem; font-size: 0.85rem; font-weight: 600; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important; color: white;">
-        <i class="bi bi-shield-check" aria-hidden="true"></i> {{ current_user.role }}
-      </span>
-    </div>
-  </div>
-</div>
-
 <style>
-  /* Enhanced Dashboard Card Styling */
-  .dashboard-card {
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    border: none;
-    border-radius: 0.75rem;
-    overflow: hidden;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-    background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
-    position: relative;
+  .dash-wrap {
+    padding-bottom: 1.5rem;
   }
 
-  .dashboard-card::before {
-    content: '';
+  .dash-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .dash-title {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: -0.02em;
+    margin: 0;
+  }
+
+  .dash-subtitle {
+    color: #64748b;
+    font-size: 0.875rem;
+    margin-top: 0.25rem;
+  }
+
+  .dash-period-group {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.6rem;
+    padding: 0.2rem;
+    display: inline-flex;
+    gap: 0.15rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+
+  .dash-period-btn {
+    border: none;
+    background: transparent;
+    color: #475569;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 0.35rem 0.7rem;
+    border-radius: 0.45rem;
+    text-decoration: none;
+    transition: all 0.15s ease;
+  }
+
+  .dash-period-btn:hover {
+    color: #0f172a;
+    background: #f1f5f9;
+  }
+
+  .dash-period-btn.active {
+    background: var(--jc-green, #1e7f43);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(30, 127, 67, 0.28);
+  }
+
+  .dash-card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.85rem;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+  }
+
+  .dash-card:hover {
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+  }
+
+  .kpi-tile {
+    position: relative;
+    overflow: hidden;
+    padding: 1.2rem 1.25rem;
+    height: 100%;
+  }
+
+  .kpi-tile::before {
+    content: "";
     position: absolute;
     top: 0;
     left: 0;
     right: 0;
     height: 3px;
-    background: inherit;
   }
 
-  .dashboard-card:hover {
-    transform: translateY(-8px) scale(1.02);
-    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12);
+  .kpi-tile.kpi-green::before { background: linear-gradient(90deg, #1e7f43, #34d399); }
+  .kpi-tile.kpi-teal::before  { background: linear-gradient(90deg, #0d9488, #2dd4bf); }
+  .kpi-tile.kpi-blue::before  { background: linear-gradient(90deg, #2563eb, #60a5fa); }
+  .kpi-tile.kpi-amber::before { background: linear-gradient(90deg, #d97706, #fbbf24); }
+
+  .kpi-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #64748b;
   }
 
-  .dashboard-card .card-body {
-    padding: 1.75rem 1.25rem;
-    position: relative;
+  .kpi-value {
+    font-family: 'Inter', sans-serif;
+    font-size: 1.65rem;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: -0.02em;
+    margin: 0.35rem 0 0.45rem;
+    line-height: 1.15;
   }
 
-  /* Circle Icon Background */
-  .icon-circle {
-    width: 75px;
-    height: 75px;
-    border-radius: 50%;
+  .kpi-icon-box {
+    width: 42px;
+    height: 42px;
+    border-radius: 0.7rem;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 2.2rem;
-    margin: 0 auto 1rem;
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    font-size: 1.2rem;
+    flex-shrink: 0;
   }
 
-  .dashboard-card:hover .icon-circle {
-    transform: scale(1.12) rotate(8deg);
+  .kpi-icon-green { background: rgba(30, 127, 67, 0.11); color: #1e7f43; }
+  .kpi-icon-teal  { background: rgba(13, 148, 136, 0.11); color: #0d9488; }
+  .kpi-icon-blue  { background: rgba(37, 99, 235, 0.11); color: #2563eb; }
+  .kpi-icon-amber { background: rgba(217, 119, 6, 0.12); color: #d97706; }
+
+  .kpi-meta {
+    font-size: 0.8rem;
+    color: #64748b;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem;
   }
 
-  /* Card Title and Text */
-  .dashboard-card .card-title {
-    font-weight: 700;
-    color: #2c3e50;
-    margin-bottom: 0.5rem;
-    font-size: 1.15rem;
-    line-height: 1.3;
-    letter-spacing: -0.3px;
-  }
-
-  .dashboard-card .card-text {
-    color: #6c757d;
-    font-size: 0.88rem;
-    margin-bottom: 1.2rem;
-    line-height: 1.4;
-    font-weight: 500;
-  }
-
-  /* Button Styling in Cards */
-  .dashboard-card .btn {
-    border-radius: 0.5rem;
+  .trend-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    font-size: 0.72rem;
     font-weight: 600;
-    transition: all 0.2s ease;
-    padding: 0.5rem 0.9rem;
-    font-size: 0.875rem;
+    padding: 0.15rem 0.45rem;
+    border-radius: 999px;
   }
 
-  .dashboard-card .btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  }
+  .trend-up   { background: #dcfce7; color: #15803d; }
+  .trend-down { background: #fee2e2; color: #b91c1c; }
+  .trend-flat { background: #f1f5f9; color: #475569; }
 
-  .dashboard-card .d-grid {
+  .dash-section-header {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid #f1f5f9;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
     gap: 0.75rem;
   }
 
-  /* Link styling in cards */
-  .dashboard-card a.text-decoration-none {
-    color: inherit;
-  }
-
-  /* Keyboard Focus Indicators */
-  .dashboard-card:focus-within {
-    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12), 0 0 0 3px rgba(102, 126, 234, 0.2);
-  }
-
-  .dashboard-card .btn:focus-visible,
-  .dashboard-card a:focus-visible {
-    outline: 2px solid #667eea;
-    outline-offset: 2px;
-  }
-
-  /* Divider Styling */
-  .dashboard-divider {
-    border: none;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, rgba(102, 126, 234, 0.1), transparent);
-    margin: 2rem 0;
-  }
-
-  /* Section spacing */
-  [role="region"] {
-    margin-bottom: 2rem;
-  }
-
-  /* Consistent row spacing */
-  .row.g-3 {
-    margin-bottom: 1rem;
-  }
-
-  /* Color-specific card styling */
-  .card-primary::before { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
-  .card-success::before { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); }
-  .card-warning::before { background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); }
-  .card-info::before { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
-  .card-danger::before { background: linear-gradient(135deg, #f5576c 0%, #f093fb 100%); }
-  .card-secondary::before { background: linear-gradient(135deg, #868e96 0%, #6c757d 100%); }
-
-  /* Responsive Grid */
-  @media (max-width: 1200px) {
-    .dashboard-card .card-body {
-      padding: 1.5rem 1rem;
-    }
-
-    .icon-circle {
-      width: 70px;
-      height: 70px;
-      font-size: 2rem;
-      margin: 0 auto 0.75rem;
-    }
-
-    .dashboard-card .card-title {
-      font-size: 1.05rem;
-    }
-  }
-
-  @media (max-width: 992px) {
-    .dashboard-card .card-body {
-      padding: 1.25rem 0.9rem;
-    }
-
-    .icon-circle {
-      width: 65px;
-      height: 65px;
-      font-size: 1.8rem;
-    }
-
-    .dashboard-card .card-title {
-      font-size: 1rem;
-    }
-
-    .dashboard-card .card-text {
-      font-size: 0.82rem;
-      margin-bottom: 0.9rem;
-    }
-
-    .dashboard-card .btn {
-      padding: 0.45rem 0.8rem;
-      font-size: 0.8rem;
-    }
-  }
-
-  @media (max-width: 576px) {
-    .dashboard-card .card-body {
-      padding: 1rem 0.8rem;
-    }
-
-    .icon-circle {
-      width: 55px;
-      height: 55px;
-      font-size: 1.5rem;
-      margin: 0 auto 0.5rem;
-    }
-
-    .dashboard-card .card-title {
-      font-size: 0.95rem;
-    }
-
-    .dashboard-card .card-text {
-      font-size: 0.78rem;
-      margin-bottom: 0.7rem;
-      display: none;
-    }
-
-    .dashboard-card .btn {
-      padding: 0.4rem 0.7rem;
-      font-size: 0.72rem;
-      width: 100%;
-    }
-
-    .badge {
-      margin-top: 0.5rem;
-    }
-  }
-
-  /* Enhanced animations */
-  @keyframes fadeInUp {
-    from {
-      opacity: 0;
-      transform: translateY(20px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  .dashboard-card {
-    animation: fadeInUp 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-  }
-
-  .col-lg-4:nth-child(1) .dashboard-card { animation-delay: 0.1s; }
-  .col-lg-4:nth-child(2) .dashboard-card { animation-delay: 0.2s; }
-  .col-lg-4:nth-child(3) .dashboard-card { animation-delay: 0.3s; }
-  .col-lg-4:nth-child(4) .dashboard-card { animation-delay: 0.4s; }
-  .col-lg-4:nth-child(5) .dashboard-card { animation-delay: 0.5s; }
-  .col-lg-4:nth-child(6) .dashboard-card { animation-delay: 0.6s; }
-
-  /* Badge improvements */
-  .badge {
-    font-weight: 600;
-    padding: 0.6rem 1.2rem;
-    font-size: 0.85rem;
-    letter-spacing: 0.3px;
-  }
-
-  h1 {
-    color: #2c3e50;
+  .dash-section-title {
+    font-size: 0.98rem;
     font-weight: 700;
-    letter-spacing: -0.5px;
+    color: #0f172a;
+    margin: 0;
+  }
+
+  .dash-section-sub {
+    font-size: 0.78rem;
+    color: #64748b;
+  }
+
+  .chart-type-toggle .btn {
+    font-size: 0.75rem;
+    padding: 0.25rem 0.65rem;
+    font-weight: 600;
+  }
+
+  .chart-canvas-wrap {
+    position: relative;
+    height: 310px;
+    width: 100%;
+  }
+
+  .doughnut-canvas-wrap {
+    position: relative;
+    height: 190px;
+    width: 100%;
+  }
+
+  .payment-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.48rem 0;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 0.84rem;
+  }
+
+  .payment-row:last-child {
+    border-bottom: none;
+  }
+
+  .payment-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 0.5rem;
+    flex-shrink: 0;
+  }
+
+  .dash-table thead th {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+    font-weight: 600;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 0.65rem 0.85rem;
+  }
+
+  .dash-table tbody td {
+    padding: 0.68rem 0.85rem;
+    font-size: 0.85rem;
+    vertical-align: middle;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  .dash-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .product-rank {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: #f1f5f9;
+    color: #334155;
+    font-size: 0.75rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .product-rank.rank-top {
+    background: rgba(30, 127, 67, 0.14);
+    color: #145c32;
+  }
+
+  .product-bar-track {
+    height: 6px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    overflow: hidden;
+    margin-top: 0.35rem;
+  }
+
+  .product-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #1e7f43, #34d399);
+  }
+
+  .source-split-bar {
+    height: 8px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    overflow: hidden;
+    display: flex;
+  }
+
+  .dash-empty {
+    text-align: center;
+    padding: 2.25rem 1rem;
+    color: #94a3b8;
   }
 </style>
 
-
-<!-- ADMIN / SUPER ADMIN DASHBOARD -->
-{% if current_user.role in ['SUPER_ADMIN', 'ADMIN'] %}
-<div role="region" aria-label="Admin Dashboard Controls">
-    <div class="row g-3">
-        <!-- Repairs Card -->
-        <div class="col-lg-4 col-md-6">
-            <div class="card dashboard-card card-primary h-100" role="link" tabindex="0">
-                <div class="card-body text-center">
-                    <a href="{{ url_for('repairs.repairs') }}" class="text-decoration-none d-block" aria-label="Repairs and Maintenance Management">
-                        <div class="icon-circle bg-primary bg-opacity-10">
-                            <i class="bi bi-wrench-adjustable" style="color: #0d6efd;"></i>
-                        </div>
-                        <h5 class="card-title">Repairs</h5>
-                        <p class="card-text">Service tickets</p>
-                    </a>
-                    <div class="mt-2">
-                        <a href="{{ url_for('repairs.repairs') }}" class="btn btn-primary btn-sm w-100">
-                            <i class="bi bi-list" aria-hidden="true"></i> Manage
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Inventory Card -->
-        <div class="col-lg-4 col-md-6">
-            <div class="card dashboard-card card-success h-100" role="link" tabindex="0">
-                <div class="card-body text-center">
-                    <a href="{{ url_for('inventory.products') }}" class="text-decoration-none d-block" aria-label="Inventory and Product Management">
-                        <div class="icon-circle bg-success bg-opacity-10">
-                            <i class="bi bi-box-seam" style="color: var(--jc-green);"></i>
-                        </div>
-                        <h5 class="card-title">Inventory</h5>
-                        <p class="card-text">Stock management</p>
-                    </a>
-                    <div class="mt-2">
-                        {% if current_user.role == 'SUPER_ADMIN' %}
-                        <a class="btn btn-success btn-sm w-100" href="{{ url_for('inventory.add_product') }}">
-                            <i class="bi bi-plus-circle" aria-hidden="true"></i> Add
-                        </a>
-                        {% else %}
-                        <button type="button" class="btn btn-success btn-sm w-100" disabled title="Super Admin only">
-                            <i class="bi bi-plus-circle" aria-hidden="true"></i> Add
-                        </button>
-                        {% endif %}
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Sales / POS Card -->
-        <div class="col-lg-4 col-md-6">
-            <div class="card dashboard-card card-warning h-100" role="link" tabindex="0">
-                <div class="card-body text-center">
-                    <a href="{{ url_for('sales.pos') }}" class="text-decoration-none d-block" aria-label="Sales and Point of Sale">
-                        <div class="icon-circle bg-warning bg-opacity-10">
-                            <i class="bi bi-cart3" style="color: #ffc107;"></i>
-                        </div>
-                        <h5 class="card-title">Sales/POS</h5>
-                        <p class="card-text">Transactions</p>
-                    </a>
-                    <div class="mt-2">
-                        <a href="{{ url_for('sales.pos') }}" class="btn btn-warning btn-sm w-100">
-                            <i class="bi bi-plus-circle" aria-hidden="true"></i> Sale
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <hr class="dashboard-divider" aria-hidden="true">
-
-    <div class="row g-3">
-        <!-- Users Management Card -->
-        <div class="col-lg-4 col-md-6">
-            <div class="card dashboard-card card-info h-100" role="link" tabindex="0">
-                <div class="card-body text-center">
-                    <a href="{{ url_for('users.users') }}" class="text-decoration-none d-block" aria-label="User Account Management">
-                        <div class="icon-circle bg-info bg-opacity-10">
-                            <i class="bi bi-people" style="color: #0dcaf0;"></i>
-                        </div>
-                        <h5 class="card-title">Users</h5>
-                        <p class="card-text">Manage accounts</p>
-                    </a>
-                    <div class="mt-2">
-                        <a href="{{ url_for('users.users') }}" class="btn btn-info btn-sm w-100">
-                            <i class="bi bi-list" aria-hidden="true"></i> Manage
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Customers Card -->
-        <div class="col-lg-4 col-md-6">
-            <div class="card dashboard-card card-danger h-100" role="link" tabindex="0">
-                <div class="card-body text-center">
-                    <a href="{{ url_for('customers.customers') }}" class="text-decoration-none d-block" aria-label="Customer Database Management">
-                        <div class="icon-circle bg-danger bg-opacity-10">
-                            <i class="bi bi-person-vcard" style="color: #dc3545;"></i>
-                        </div>
-                        <h5 class="card-title">Customers</h5>
-                        <p class="card-text">Customer info</p>
-                    </a>
-                    <div class="mt-2">
-                        <a href="{{ url_for('customers.customers') }}" class="btn btn-danger btn-sm w-100">
-                            <i class="bi bi-list" aria-hidden="true"></i> View
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Settings Card -->
-        <div class="col-lg-4 col-md-6">
-            <div class="card dashboard-card card-secondary h-100" role="link" tabindex="0">
-                <div class="card-body text-center">
-                    <a href="{{ url_for('core.settings') }}" class="text-decoration-none d-block" aria-label="System Configuration and Settings">
-                        <div class="icon-circle bg-secondary bg-opacity-10">
-                            <i class="bi bi-gear" style="color: #6c757d;"></i>
-                        </div>
-                        <h5 class="card-title">Settings</h5>
-                        <p class="card-text">Configure system</p>
-                    </a>
-                    <div class="mt-2">
-                        <a href="{{ url_for('core.settings') }}" class="btn btn-secondary btn-sm w-100">
-                            <i class="bi bi-sliders" aria-hidden="true"></i> Setup
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Technician Management Card -->
-        <div class="col-lg-4 col-md-6">
-            <div class="card dashboard-card card-info h-100" role="link" tabindex="0">
-                <div class="card-body text-center">
-                    <a href="{{ url_for('core.settings') }}" class="text-decoration-none d-block" aria-label="Technician Management">
-                        <div class="icon-circle bg-info bg-opacity-10">
-                            <i class="bi bi-person-badge" style="color: #0dcaf0;"></i>
-                        </div>
-                        <h5 class="card-title">Technicians</h5>
-                        <p class="card-text">Manage staff</p>
-                    </a>
-                    <div class="mt-2">
-                        <a href="{{ url_for('core.settings') }}" class="btn btn-info btn-sm w-100">
-                            <i class="bi bi-list" aria-hidden="true"></i> Manage
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <!-- Email Settings Card -->
-        <div class="col-lg-4 col-md-6">
-            <div class="card dashboard-card card-secondary h-100" role="link" tabindex="0">
-                <div class="card-body text-center">
-                    <a href="{{ url_for('admin.email_settings') }}" class="text-decoration-none d-block" aria-label="SMTP Email Configuration">
-                        <div class="icon-circle bg-secondary bg-opacity-10">
-                            <i class="bi bi-envelope" style="color: #6c757d;"></i>
-                        </div>
-                        <h5 class="card-title">Email</h5>
-                        <p class="card-text">SMTP settings</p>
-                    </a>
-                    <div class="mt-2">
-                        <a href="{{ url_for('admin.email_settings') }}" class="btn btn-secondary btn-sm w-100">
-                            <i class="bi bi-envelope" aria-hidden="true"></i> Configure
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- SALES DASHBOARD -->
-{% elif current_user.role in ['SALES', 'TECH'] %}
-<div role="region" aria-label="Sales/Tech Dashboard Controls">
-    <div class="row g-3">
-        <!-- POS Card (Primary) -->
-        <div class="col-lg-6 col-md-6">
-            <div class="card dashboard-card card-warning h-100" role="link" tabindex="0">
-                <div class="card-body text-center">
-                    <a href="{{ url_for('sales.pos') }}" class="text-decoration-none d-block" aria-label="Point of Sale System">
-                        <div class="icon-circle bg-warning bg-opacity-10">
-                            <i class="bi bi-cart3" style="color: #ffc107;"></i>
-                        </div>
-                        <h5 class="card-title">POS</h5>
-                        <p class="card-text">New transaction</p>
-                    </a>
-                    <div class="mt-2">
-                        <a href="{{ url_for('sales.pos') }}" class="btn btn-warning btn-sm w-100">
-                            <i class="bi bi-plus-circle" aria-hidden="true"></i> New Sale
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Reports Card -->
-        <div class="col-lg-6 col-md-6">
-            <div class="card dashboard-card card-info h-100" role="link" tabindex="0">
-                <div class="card-body text-center">
-                    <a href="{{ url_for('sales.reports') }}" class="text-decoration-none d-block" aria-label="Sales Reports and Analytics">
-                        <div class="icon-circle bg-info bg-opacity-10">
-                            <i class="bi bi-graph-up" style="color: #0dcaf0;"></i>
-                        </div>
-                        <h5 class="card-title">Reports</h5>
-                        <p class="card-text">Analytics</p>
-                    </a>
-                    <div class="mt-2">
-                        <a href="{{ url_for('sales.reports') }}" class="btn btn-info btn-sm w-100">
-                            <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> View
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <hr class="dashboard-divider" aria-hidden="true">
-
-    <div class="row g-3">
-        <!-- Inventory Card -->
-        <div class="col-lg-6 col-md-6">
-            <div class="card dashboard-card card-success h-100" role="link" tabindex="0">
-                <div class="card-body text-center">
-                    <a href="{{ url_for('inventory.products') }}" class="text-decoration-none d-block" aria-label="Product Inventory">
-                        <div class="icon-circle bg-success bg-opacity-10">
-                            <i class="bi bi-box-seam" style="color: var(--jc-green);"></i>
-                        </div>
-                        <h5 class="card-title">Inventory</h5>
-                        <p class="card-text">Stock levels</p>
-                    </a>
-                    <div class="mt-2">
-                        <a href="{{ url_for('inventory.products') }}" class="btn btn-success btn-sm w-100">
-                            <i class="bi bi-list" aria-hidden="true"></i> View
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Customers Card -->
-        <div class="col-lg-6 col-md-6">
-            <div class="card dashboard-card card-danger h-100" role="link" tabindex="0">
-                <div class="card-body text-center">
-                    <a href="{{ url_for('customers.customers') }}" class="text-decoration-none d-block" aria-label="Customer Information">
-                        <div class="icon-circle bg-danger bg-opacity-10">
-                            <i class="bi bi-person-vcard" style="color: #dc3545;"></i>
-                        </div>
-                        <h5 class="card-title">Customers</h5>
-                        <p class="card-text">Customer info</p>
-                    </a>
-                    <div class="mt-2">
-                        <a href="{{ url_for('customers.customers') }}" class="btn btn-danger btn-sm w-100">
-                            <i class="bi bi-list" aria-hidden="true"></i> View
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-
-{% else %}
-<div role="alert" class="alert alert-danger alert-dismissible fade show border-0 shadow-sm" style="background-color: #fff5f5; border-left: 4px solid #dc3545; margin-top: 2rem;">
-  <div class="d-flex align-items-start gap-3">
-    <div style="font-size: 1.5rem;">
-      <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-    </div>
+<div class="dash-wrap">
+  <!-- Executive Dashboard Header -->
+  <div class="dash-header">
     <div>
-      <h5 class="alert-heading mb-2">Access Denied</h5>
-      <p class="mb-0 small">Your user role does not have access to any dashboard modules. Please contact an administrator for assistance.</p>
+      <h1 class="dash-title d-flex align-items-center gap-2">
+        <i class="bi bi-bar-chart-line-fill text-success"></i>
+        <span>Sales &amp; Reports Dashboard</span>
+      </h1>
+      <div class="dash-subtitle">
+        <span><i class="bi bi-calendar3 me-1"></i>{{ start_date_label }} &ndash; {{ end_date_label }}</span>
+        <span class="mx-2">&bull;</span>
+        <span>Last {{ days_back }} days performance</span>
+      </div>
     </div>
-    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close alert"></button>
+
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <!-- Period Selector -->
+      <div class="dash-period-group" role="group" aria-label="Select report period">
+        {% for d in [7, 14, 30, 60, 90] %}
+        <a href="{{ url_for('core.dashboard', days=d) }}"
+           class="dash-period-btn {% if days_back == d %}active{% endif %}">
+          {{ d }}D
+        </a>
+        {% endfor %}
+      </div>
+
+      <!-- Reports Menu -->
+      <div class="dropdown">
+        <button class="btn btn-outline-secondary btn-sm dropdown-toggle fw-semibold px-3 py-2"
+                type="button"
+                id="dashboardReportsDropdown"
+                data-bs-toggle="dropdown"
+                aria-expanded="false">
+          <i class="bi bi-file-earmark-bar-graph me-1"></i>Reports
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0" aria-labelledby="dashboardReportsDropdown">
+          <li>
+            <a class="dropdown-item" href="{{ url_for('sales.reports', days=days_back) }}">
+              <i class="bi bi-graph-up me-2 text-success"></i>Full Sales Analytics
+            </a>
+          </li>
+          <li>
+            <a class="dropdown-item" href="{{ url_for('sales.daily_sales') }}">
+              <i class="bi bi-calendar-day me-2 text-primary"></i>Daily Sales Report
+            </a>
+          </li>
+          <li>
+            <a class="dropdown-item" href="{{ url_for('sales.sales_list') }}">
+              <i class="bi bi-receipt me-2 text-secondary"></i>Sales Transactions
+            </a>
+          </li>
+          {% if current_user.role in ['SUPER_ADMIN', 'ADMIN'] %}
+          <li><hr class="dropdown-divider"></li>
+          <li>
+            <a class="dropdown-item" href="{{ url_for('reports.reports_hub') }}">
+              <i class="bi bi-collection me-2 text-info"></i>Reports Hub
+            </a>
+          </li>
+          <li>
+            <a class="dropdown-item" href="{{ url_for('reports.financial_report') }}">
+              <i class="bi bi-cash-stack me-2 text-success"></i>Financial Summary
+            </a>
+          </li>
+          <li>
+            <a class="dropdown-item" href="{{ url_for('reports.inventory_report') }}">
+              <i class="bi bi-box-seam me-2 text-warning"></i>Inventory Report
+            </a>
+          </li>
+          <li>
+            <a class="dropdown-item" href="{{ url_for('admin.email_settings') }}">
+              <i class="bi bi-envelope-paper me-2 text-danger"></i>Automated Email Reports
+            </a>
+          </li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 1: KPI Summary Cards -->
+  <div class="row g-3 mb-4">
+    <!-- Total Revenue -->
+    <div class="col-xl-3 col-md-6">
+      <div class="dash-card kpi-tile kpi-green">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+          <div>
+            <div class="kpi-label">Total Revenue ({{ days_back }}D)</div>
+            <div class="kpi-value">₱{{ "{:,.2f}".format(total_revenue) }}</div>
+          </div>
+          <div class="kpi-icon-box kpi-icon-green">
+            <i class="bi bi-cash-stack"></i>
+          </div>
+        </div>
+        <div class="kpi-meta">
+          <span>POS ₱{{ "{:,.0f}".format(sales_revenue) }} &bull; Repairs ₱{{ "{:,.0f}".format(repair_revenue) }}</span>
+          {% if revenue_change_pct > 0 %}
+          <span class="trend-pill trend-up"><i class="bi bi-arrow-up-right"></i>+{{ revenue_change_pct }}%</span>
+          {% elif revenue_change_pct < 0 %}
+          <span class="trend-pill trend-down"><i class="bi bi-arrow-down-right"></i>{{ revenue_change_pct }}%</span>
+          {% else %}
+          <span class="trend-pill trend-flat">0.0%</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Today's Sales -->
+    <div class="col-xl-3 col-md-6">
+      <div class="dash-card kpi-tile kpi-teal">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+          <div>
+            <div class="kpi-label">Today's Revenue</div>
+            <div class="kpi-value">₱{{ "{:,.2f}".format(today_revenue) }}</div>
+          </div>
+          <div class="kpi-icon-box kpi-icon-teal">
+            <i class="bi bi-calendar-check"></i>
+          </div>
+        </div>
+        <div class="kpi-meta">
+          <span>{{ today_transactions }} payment{{ '' if today_transactions == 1 else 's' }} today</span>
+          <a href="{{ url_for('sales.daily_sales') }}" class="text-decoration-none fw-semibold text-success">
+            Daily Report <i class="bi bi-arrow-right"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Transactions & Avg Order -->
+    <div class="col-xl-3 col-md-6">
+      <div class="dash-card kpi-tile kpi-blue">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+          <div>
+            <div class="kpi-label">Transactions</div>
+            <div class="kpi-value">{{ "{:,}".format(total_transactions) }}</div>
+          </div>
+          <div class="kpi-icon-box kpi-icon-blue">
+            <i class="bi bi-receipt-cutoff"></i>
+          </div>
+        </div>
+        <div class="kpi-meta">
+          <span>Avg ₱{{ "{:,.2f}".format(avg_transaction) }} / payment</span>
+          <span class="text-muted">{{ sales_txn_count }} POS &bull; {{ repair_txn_count }} Repairs</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Outstanding Receivables -->
+    <div class="col-xl-3 col-md-6">
+      <div class="dash-card kpi-tile kpi-amber">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+          <div>
+            <div class="kpi-label">Outstanding Balance</div>
+            <div class="kpi-value">₱{{ "{:,.2f}".format(total_outstanding) }}</div>
+          </div>
+          <div class="kpi-icon-box kpi-icon-amber">
+            <i class="bi bi-hourglass-split"></i>
+          </div>
+        </div>
+        <div class="kpi-meta">
+          <span>Sales ₱{{ "{:,.0f}".format(sales_outstanding) }} &bull; Repairs ₱{{ "{:,.0f}".format(repairs_outstanding) }}</span>
+          <a href="{{ url_for('sales.credits') }}" class="text-decoration-none fw-semibold text-warning-emphasis">
+            Credits <i class="bi bi-arrow-right"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2: Sales Performance Graph + Revenue Breakdown -->
+  <div class="row g-3 mb-4">
+    <!-- Sales Trend Chart -->
+    <div class="col-lg-8">
+      <div class="dash-card h-100 d-flex flex-column">
+        <div class="dash-section-header">
+          <div>
+            <h2 class="dash-section-title">Sales Revenue Trend</h2>
+            <div class="dash-section-sub">Daily cash receipts from POS sales &amp; repair payments</div>
+          </div>
+          <div class="btn-group chart-type-toggle" role="group" aria-label="Chart display type">
+            <button type="button" class="btn btn-outline-success active" data-chart-mode="line">Area</button>
+            <button type="button" class="btn btn-outline-success" data-chart-mode="bar">Bar</button>
+          </div>
+        </div>
+        <div class="p-3 flex-grow-1 d-flex flex-column justify-content-center">
+          <div class="chart-canvas-wrap">
+            <canvas id="salesTrendChart" aria-label="Daily sales revenue trend chart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Payment Breakdown & Revenue Mix -->
+    <div class="col-lg-4">
+      <div class="dash-card h-100 d-flex flex-column">
+        <div class="dash-section-header">
+          <div>
+            <h2 class="dash-section-title">Payment Breakdown</h2>
+            <div class="dash-section-sub">Collections by payment method</div>
+          </div>
+        </div>
+        <div class="p-3 flex-grow-1 d-flex flex-column justify-content-between">
+          {% if payment_methods %}
+          <div>
+            <div class="doughnut-canvas-wrap mb-3">
+              <canvas id="paymentBreakdownChart" aria-label="Payment method breakdown chart"></canvas>
+            </div>
+            <div id="payment-legend-list">
+              {% for pm in payment_methods %}
+              <div class="payment-row">
+                <div class="d-flex align-items-center text-truncate me-2">
+                  <span class="payment-dot" data-pm-index="{{ loop.index0 }}"></span>
+                  <span class="fw-medium text-dark text-truncate">{{ pm.method }}</span>
+                  <span class="text-muted small ms-1">({{ pm.count }})</span>
+                </div>
+                <div class="text-end text-nowrap">
+                  <span class="fw-semibold text-dark">₱{{ "{:,.2f}".format(pm.total) }}</span>
+                  <span class="text-muted small ms-1">{{ pm.pct }}%</span>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          {% else %}
+          <div class="dash-empty my-auto">
+            <i class="bi bi-pie-chart fs-2 d-block mb-2"></i>
+            <div class="small">No payments recorded in the last {{ days_back }} days.</div>
+          </div>
+          {% endif %}
+
+          <!-- Revenue Source Split -->
+          <div class="pt-3 mt-3 border-top">
+            <div class="d-flex justify-content-between small mb-1">
+              <span class="fw-semibold text-dark">Revenue Source Mix</span>
+              <span class="text-muted">POS {{ sales_share_pct }}% / Repairs {{ repairs_share_pct }}%</span>
+            </div>
+            <div class="source-split-bar">
+              <div class="js-width-bar" data-width="{{ sales_share_pct }}" style="width: 0%; background: #1e7f43;" title="POS Sales: {{ sales_share_pct }}%"></div>
+              <div class="js-width-bar" data-width="{{ repairs_share_pct }}" style="width: 0%; background: #2563eb;" title="Repair Services: {{ repairs_share_pct }}%"></div>
+            </div>
+            <div class="d-flex justify-content-between small text-muted mt-1">
+              <span><i class="bi bi-circle-fill me-1" style="font-size: 0.5rem; color: #1e7f43;"></i>POS Sales</span>
+              <span><i class="bi bi-circle-fill me-1" style="font-size: 0.5rem; color: #2563eb;"></i>Repairs</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 3: Reports Section (Recent Transactions + Top Selling Products) -->
+  <div class="row g-3">
+    <!-- Recent Sales & Payment Report -->
+    <div class="col-lg-7">
+      <div class="dash-card h-100 d-flex flex-column">
+        <div class="dash-section-header">
+          <div>
+            <h2 class="dash-section-title">Recent Sales &amp; Payments Report</h2>
+            <div class="dash-section-sub">Latest collected payments within the selected period</div>
+          </div>
+          <div class="d-flex gap-2">
+            <a href="{{ url_for('sales.sales_list') }}" class="btn btn-light border btn-sm fw-semibold">
+              All Sales
+            </a>
+            <a href="{{ url_for('sales.reports', days=days_back) }}" class="btn btn-success btn-sm fw-semibold">
+              Full Report
+            </a>
+          </div>
+        </div>
+
+        <div class="table-responsive flex-grow-1">
+          {% if recent_transactions %}
+          <table class="table dash-table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Reference</th>
+                <th>Customer</th>
+                <th>Type</th>
+                <th>Method</th>
+                <th class="text-end">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for tx in recent_transactions %}
+              <tr>
+                <td class="text-nowrap text-muted">{{ tx.date_label }}</td>
+                <td class="text-nowrap">
+                  <a href="{{ tx.url }}" class="fw-semibold text-decoration-none text-dark">
+                    {{ tx.reference }}
+                  </a>
+                </td>
+                <td class="text-truncate" style="max-width: 170px;" title="{{ tx.customer }}">{{ tx.customer }}</td>
+                <td>
+                  {% if tx.source == 'Repair' %}
+                  <span class="badge bg-primary-subtle text-primary border">Repair</span>
+                  {% else %}
+                  <span class="badge bg-success-subtle text-success border">Sale</span>
+                  {% endif %}
+                </td>
+                <td class="text-muted">{{ tx.method }}</td>
+                <td class="text-end fw-semibold text-nowrap">₱{{ "{:,.2f}".format(tx.amount) }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% else %}
+          <div class="dash-empty">
+            <i class="bi bi-receipt fs-2 d-block mb-2"></i>
+            <div class="small">No sales or repair payments recorded in the last {{ days_back }} days.</div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Selling Products Report -->
+    <div class="col-lg-5">
+      <div class="dash-card h-100 d-flex flex-column">
+        <div class="dash-section-header">
+          <div>
+            <h2 class="dash-section-title">Top Selling Products</h2>
+            <div class="dash-section-sub">Highest revenue items across POS &amp; repair parts</div>
+          </div>
+          <a href="{{ url_for('inventory.products') }}" class="btn btn-light border btn-sm fw-semibold">
+            Inventory
+          </a>
+        </div>
+
+        <div class="p-3 flex-grow-1">
+          {% if top_products %}
+          <div class="d-flex flex-column gap-3">
+            {% for prod in top_products %}
+            <div>
+              <div class="d-flex justify-content-between align-items-center gap-2">
+                <div class="d-flex align-items-center gap-2 text-truncate">
+                  <span class="product-rank {% if loop.index <= 3 %}rank-top{% endif %}">{{ loop.index }}</span>
+                  <span class="fw-semibold text-dark text-truncate" title="{{ prod.name }}">{{ prod.name }}</span>
+                </div>
+                <div class="text-end text-nowrap">
+                  <span class="fw-bold text-dark">₱{{ "{:,.2f}".format(prod.amount) }}</span>
+                  <span class="text-muted small ms-1">&bull; {{ prod.qty }} sold</span>
+                </div>
+              </div>
+              <div class="product-bar-track">
+                <div class="product-bar-fill js-width-bar" data-width="{{ prod.bar_pct }}" style="width: 0%;"></div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="dash-empty">
+            <i class="bi bi-box-seam fs-2 d-block mb-2"></i>
+            <div class="small">No product sales recorded in the last {{ days_back }} days.</div>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Compact Operational Status Strip -->
+        <div class="px-3 py-2 border-top bg-light d-flex flex-wrap justify-content-between align-items-center gap-2"
+             style="border-bottom-left-radius: 0.85rem; border-bottom-right-radius: 0.85rem;">
+          <a href="{{ url_for('inventory.low_stock') }}" class="text-decoration-none small fw-semibold {{ 'text-danger' if low_count > 0 else 'text-muted' }}">
+            <i class="bi bi-exclamation-triangle me-1"></i>Low Stock: {{ low_count }} item{{ '' if low_count == 1 else 's' }}
+          </a>
+          <a href="{{ url_for('repairs.repairs') }}" class="text-decoration-none small fw-semibold text-primary">
+            <i class="bi bi-wrench me-1"></i>Active Repairs: {{ active_repairs_count }}
+          </a>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
-{% endif %}
+
+<!-- Serialized chart datasets (safe JSON for JS) -->
+<script id="dashboard-chart-data" type="application/json">
+{{ {"daily_series": daily_series, "payment_methods": payment_methods} | tojson }}
+</script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const dataEl = document.getElementById('dashboard-chart-data');
+  if (!dataEl || typeof Chart === 'undefined') return;
+
+  let payload = { daily_series: [], payment_methods: [] };
+  try {
+    payload = JSON.parse(dataEl.textContent || '{}');
+  } catch (err) {
+    console.error('Failed to parse dashboard chart data:', err);
+    return;
+  }
+
+  const dailySeries = Array.isArray(payload.daily_series) ? payload.daily_series : [];
+  const paymentMethods = Array.isArray(payload.payment_methods) ? payload.payment_methods : [];
+  const palette = ['#1e7f43', '#2563eb', '#0d9488', '#d97706', '#7c3aed', '#e11d48', '#475569'];
+
+  // Apply widths to progress/split bars without inline Jinja inside CSS
+  document.querySelectorAll('.js-width-bar[data-width]').forEach(function(bar) {
+    const pct = Math.max(0, Math.min(100, Number(bar.dataset.width || 0)));
+    bar.style.width = pct + '%';
+  });
+
+  // Apply matching colors to payment legend dots
+  document.querySelectorAll('.payment-dot[data-pm-index]').forEach(function(dot) {
+    const idx = Number(dot.dataset.pmIndex || 0);
+    dot.style.backgroundColor = palette[idx % palette.length];
+  });
+
+  function formatPeso(val) {
+    return '₱' + Number(val || 0).toLocaleString('en-PH', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  }
+
+  // 1. Sales Revenue Trend Chart (with Area / Bar toggle)
+  const trendCanvas = document.getElementById('salesTrendChart');
+  let trendChart = null;
+
+  function buildTrendChart(mode) {
+    if (!trendCanvas) return;
+    if (trendChart) {
+      trendChart.destroy();
+    }
+
+    const ctx = trendCanvas.getContext('2d');
+    const isLine = mode === 'line';
+
+    const greenGrad = ctx.createLinearGradient(0, 0, 0, 300);
+    greenGrad.addColorStop(0, 'rgba(30, 127, 67, 0.28)');
+    greenGrad.addColorStop(1, 'rgba(30, 127, 67, 0.01)');
+
+    const blueGrad = ctx.createLinearGradient(0, 0, 0, 300);
+    blueGrad.addColorStop(0, 'rgba(37, 99, 235, 0.22)');
+    blueGrad.addColorStop(1, 'rgba(37, 99, 235, 0.01)');
+
+    trendChart = new Chart(ctx, {
+      type: isLine ? 'line' : 'bar',
+      data: {
+        labels: dailySeries.map(function(d) { return d.label; }),
+        datasets: [
+          {
+            label: 'POS Sales',
+            data: dailySeries.map(function(d) { return d.sales; }),
+            borderColor: '#1e7f43',
+            backgroundColor: isLine ? greenGrad : 'rgba(30, 127, 67, 0.85)',
+            borderWidth: isLine ? 2.5 : 0,
+            borderRadius: isLine ? 0 : 4,
+            fill: isLine,
+            tension: 0.35,
+            pointRadius: dailySeries.length <= 14 ? 3.5 : 1.5,
+            pointHoverRadius: 6,
+            pointBackgroundColor: '#1e7f43'
+          },
+          {
+            label: 'Repair Payments',
+            data: dailySeries.map(function(d) { return d.repairs; }),
+            borderColor: '#2563eb',
+            backgroundColor: isLine ? blueGrad : 'rgba(37, 99, 235, 0.8)',
+            borderWidth: isLine ? 2.5 : 0,
+            borderRadius: isLine ? 0 : 4,
+            fill: isLine,
+            tension: 0.35,
+            pointRadius: dailySeries.length <= 14 ? 3.5 : 1.5,
+            pointHoverRadius: 6,
+            pointBackgroundColor: '#2563eb'
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: {
+          mode: 'index',
+          intersect: false
+        },
+        plugins: {
+          legend: {
+            position: 'top',
+            align: 'end',
+            labels: {
+              usePointStyle: true,
+              boxWidth: 8,
+              font: { size: 12, weight: '600' },
+              color: '#334155'
+            }
+          },
+          tooltip: {
+            backgroundColor: '#0f172a',
+            titleColor: '#f8fafc',
+            bodyColor: '#e2e8f0',
+            padding: 12,
+            cornerRadius: 8,
+            callbacks: {
+              label: function(context) {
+                return context.dataset.label + ': ' + formatPeso(context.parsed.y);
+              },
+              footer: function(items) {
+                const total = items.reduce(function(sum, item) {
+                  return sum + Number(item.parsed.y || 0);
+                }, 0);
+                return 'Total: ' + formatPeso(total);
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            stacked: !isLine,
+            grid: { display: false },
+            ticks: {
+              maxTicksLimit: 10,
+              color: '#64748b',
+              font: { size: 11 }
+            }
+          },
+          y: {
+            stacked: !isLine,
+            beginAtZero: true,
+            grid: { color: '#f1f5f9' },
+            border: { display: false },
+            ticks: {
+              color: '#64748b',
+              font: { size: 11 },
+              callback: function(value) {
+                return '₱' + Number(value).toLocaleString('en-PH');
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+
+  buildTrendChart('line');
+
+  document.querySelectorAll('[data-chart-mode]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('[data-chart-mode]').forEach(function(b) {
+        b.classList.remove('active');
+      });
+      this.classList.add('active');
+      buildTrendChart(this.dataset.chartMode);
+    });
+  });
+
+  // 2. Payment Breakdown Doughnut Chart
+  const pmCanvas = document.getElementById('paymentBreakdownChart');
+  if (pmCanvas && paymentMethods.length > 0) {
+    new Chart(pmCanvas.getContext('2d'), {
+      type: 'doughnut',
+      data: {
+        labels: paymentMethods.map(function(p) { return p.method; }),
+        datasets: [{
+          data: paymentMethods.map(function(p) { return p.total; }),
+          backgroundColor: paymentMethods.map(function(_, i) { return palette[i % palette.length]; }),
+          borderWidth: 2,
+          borderColor: '#ffffff',
+          hoverOffset: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '66%',
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#0f172a',
+            padding: 10,
+            cornerRadius: 8,
+            callbacks: {
+              label: function(context) {
+                const pm = paymentMethods[context.dataIndex] || {};
+                return (pm.method || '') + ': ' + formatPeso(context.parsed) + ' (' + (pm.pct || 0) + '%)';
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+});
+</script>
 {% endblock %}
