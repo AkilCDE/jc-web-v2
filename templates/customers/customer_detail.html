@@ -246,6 +246,7 @@
                             <th>Device</th>
                             <th>Status</th>
                             <th>Received</th>
+                            <th>Released</th>
                             {% if customer.customer_type in ['Business', 'Government'] %}<th>Department</th>{% endif %}
                             <th>Total Cost</th>
                             <th>Payment</th>
@@ -271,6 +272,16 @@
                                 <span class="badge bg-secondary">{{ repair.status }}</span>
                             </td>
                             <td>{{ repair.received_date|datetimeformat }}</td>
+                            <td class="text-nowrap">
+                                {% if repair.released_at %}
+                                <div>{{ repair.released_at|ph_datetimeformat('%Y-%m-%d') }}</div>
+                                <small class="text-muted d-block">{{ repair.released_at|ph_datetimeformat('%I:%M %p') }}</small>
+                                {% elif repair.actual_completion %}
+                                <div>{{ repair.actual_completion|datetimeformat }}</div>
+                                {% else %}
+                                <span class="text-muted">—</span>
+                                {% endif %}
+                            </td>
                             {% if customer.customer_type in ['Business', 'Government'] %}
                             <td>
                                 {% if repair.department %}

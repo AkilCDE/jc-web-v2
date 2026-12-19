@@ -45,12 +45,14 @@
         </div>
     </div>
     <div class="col-md-2">
-        <select id="repairs-technician-filter" name="technician_id" class="form-select" data-auto-submit="true" aria-label="Sort by Technicians">
+        <select id="repairs-technician-filter" name="technician_id" class="form-select" data-auto-submit="true"
+            aria-label="Sort by Technicians">
             <option value="">Sort by Technicians</option>
             <option value="az" {% if technician_id=='az' %}selected{% endif %}>All Technicians (A–Z)</option>
             <option value="unassigned" {% if technician_id=='unassigned' %}selected{% endif %}>Unassigned</option>
             {% for tech in technicians %}
-            <option value="{{ tech.id }}" {% if technician_id==(tech.id|string) %}selected{% endif %}>{{ tech.name }}</option>
+            <option value="{{ tech.id }}" {% if technician_id==(tech.id|string) %}selected{% endif %}>{{ tech.name }}
+            </option>
             {% endfor %}
         </select>
     </div>
@@ -63,7 +65,8 @@
             value="{{ date_to or '' }}">
     </div>
     <div class="col-md-1 d-grid">
-        <button class="btn btn-outline-secondary px-2 text-nowrap" type="submit"><i class="bi bi-search"></i> Search</button>
+        <button class="btn btn-outline-secondary px-2 text-nowrap" type="submit"><i class="bi bi-search"></i>
+            Search</button>
     </div>
 </form>
 
@@ -79,7 +82,7 @@
                                 <th class="col-customer">Customer</th>
                                 <th class="col-device">Device</th>
                                 <th class="col-status">Status</th>
-                                <th class="col-priority">Priority</th>
+                                <th class="col-payment text-center">Payment</th>
                                 <th class="col-tech">Technician</th>
                                 <th class="col-received">Received</th>
                                 <th class="col-released">Released</th>
@@ -112,15 +115,18 @@
                                 <td>
                                     <span class="badge bg-secondary">{{ device.status }}</span>
                                 </td>
-                                <td>
-                                    {% if device.priority == 'Emergency' %}
-                                    <span class="badge bg-danger">{{ device.priority }}</span>
-                                    {% elif device.priority == 'High' %}
-                                    <span class="badge bg-warning text-dark">{{ device.priority }}</span>
-                                    {% elif device.priority == 'Normal' %}
-                                    <span class="badge bg-info">{{ device.priority }}</span>
+                                <td class="col-payment text-center">
+                                    {% set bal = device.balance_due or 0 %}
+                                    {% if device.payment_status == 'Paid' %}
+                                    <span class="badge bg-success">Paid</span>
+                                    {% elif device.payment_status == 'Partial' %}
+                                    <span class="badge bg-warning text-dark" title="Partially paid">Unpaid</span>
                                     {% else %}
-                                    <span class="badge bg-success">{{ device.priority }}</span>
+                                    <span class="badge bg-danger">Unpaid</span>
+                                    {% endif %}
+                                    {% if bal > 0 %}
+                                    <small class="text-danger d-block repairs-date-meta fw-semibold mt-1">Bal: {{
+                                        bal|currency }}</small>
                                     {% endif %}
                                 </td>
                                 <td>
@@ -140,8 +146,10 @@
                                 </td>
                                 <td class="col-released">
                                     {% if device.released_at %}
-                                    <div class="repairs-date-main">{{ device.released_at|ph_datetimeformat('%Y-%m-%d') }}</div>
-                                    <small class="text-muted d-block repairs-date-meta">{{ device.released_at|ph_datetimeformat('%I:%M %p')
+                                    <div class="repairs-date-main">{{ device.released_at|ph_datetimeformat('%Y-%m-%d')
+                                        }}</div>
+                                    <small class="text-muted d-block repairs-date-meta">{{
+                                        device.released_at|ph_datetimeformat('%I:%M %p')
                                         }}</small>
                                     {% elif device.actual_completion %}
                                     <div class="repairs-date-main">{{ device.actual_completion|datetimeformat }}</div>
@@ -273,17 +281,49 @@
         white-space: nowrap;
     }
 
-    .repairs-table .col-ticket { width: 9%; }
-    .repairs-table .col-customer { width: 12%; }
-    .repairs-table .col-device { width: 12%; }
-    .repairs-table .col-status { width: 8.5%; }
-    .repairs-table .col-priority { width: 7%; }
-    .repairs-table .col-tech { width: 9%; }
-    .repairs-table .col-received { width: 11.5%; }
-    .repairs-table .col-released { width: 8%; }
-    .repairs-table .col-cost { width: 7%; }
-    .repairs-table .col-dept { width: 7.5%; }
-    .repairs-table .col-actions { width: 8.5%; }
+    .repairs-table .col-ticket {
+        width: 9%;
+    }
+
+    .repairs-table .col-customer {
+        width: 11.25%;
+    }
+
+    .repairs-table .col-device {
+        width: 11.25%;
+    }
+
+    .repairs-table .col-status {
+        width: 8.5%;
+    }
+
+    .repairs-table .col-payment {
+        width: 8.5%;
+    }
+
+    .repairs-table .col-tech {
+        width: 9%;
+    }
+
+    .repairs-table .col-received {
+        width: 11.5%;
+    }
+
+    .repairs-table .col-released {
+        width: 8%;
+    }
+
+    .repairs-table .col-cost {
+        width: 7%;
+    }
+
+    .repairs-table .col-dept {
+        width: 7.5%;
+    }
+
+    .repairs-table .col-actions {
+        width: 8.5%;
+    }
 
     .repairs-date-main {
         font-size: 0.78rem;

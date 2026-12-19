@@ -301,6 +301,17 @@ def test_completed_repair_updates_release_date_and_displays_column(app, logged_i
     assert expected_time in html
     assert 'Updated:' in html
 
+    # Verify Released column also appears in Customer Repair History with date & time
+    cust_rv = client.get('/customers/1')
+    assert cust_rv.status_code == 200
+    cust_html = cust_rv.data.decode()
+    assert '<th>Received</th>' in cust_html
+    assert '<th>Released</th>' in cust_html
+    assert cust_html.index('<th>Received</th>') < cust_html.index('<th>Released</th>')
+    assert ticket in cust_html
+    assert expected_date in cust_html
+    assert expected_time in cust_html
+
     # Moving back to Repairing clears released_at and actual_completion
     resp2 = client.post(f'/repairs/{device_id}/status', data={'status': 'Repairing'}, follow_redirects=True)
     assert resp2.status_code == 200
@@ -379,3 +390,71 @@ def test_receipt_shows_technician_and_repairs_sort_by_technicians(app, logged_in
     assert rv_az.status_code == 200
     az_html = rv_az.data.decode('utf-8')
     assert az_html.index(t_alpha) < az_html.index(t_zulu) < az_html.index(t_unassigned)
+
+
+def test_repairs_table_replaces_priority_with_payment_and_balance_due(app, logged_in_client):
+    """Repairs Management should replace Priority column with Payment (Paid/Unpaid) and show Balance Due when > 0."""
+    import uuid
+
+    client = logged_in_client
+    uid = uuid.uuid4().hex[:6]
+    t_unpaid = f"T-PAY-U-{uid}"
+    t_paid_clean = f"T-PAY-P-{uid}"
+    t_paid_bal = f"T-PAY-B-{uid}"
+
+    with app.app_context():
+        d_unpaid = Device(
+            ticket_number=t_unpaid,
+            customer_id=1,
+            device_type='laptop',
+            issue_description='unpaid balance',
+            total_cost=Decimal('1000.00'),
+            deposit_paid=Decimal('300.00'),
+            balance_due=Decimal('700.00'),
+            payment_status='Partial',
+        )
+        d_paid_clean = Device(
+            ticket_number=t_paid_clean,
+            customer_id=1,
+            device_type='printer',
+            issue_description='paid clean',
+            total_cost=Decimal('500.00'),
+            deposit_paid=Decimal('500.00'),
+            balance_due=Decimal('0.00'),
+            payment_status='Paid',
+        )
+        d_paid_bal = Device(
+            ticket_number=t_paid_bal,
+            customer_id=1,
+            device_type='phone',
+            issue_description='paid with balance',
+            total_cost=Decimal('800.00'),
+            deposit_paid=Decimal('600.00'),
+            balance_due=Decimal('200.00'),
+            payment_status='Paid',
+        )
+        db.session.add_all([d_unpaid, d_paid_clean, d_paid_bal])
+        db.session.commit()
+
+    rv = client.get('/repairs/')
+    assert rv.status_code == 200
+    html = rv.data.decode('utf-8')
+
+    assert '>Priority</th>' not in html
+    assert '>Payment</th>' in html
+
+    def _row_for(ticket: str) -> str:
+        idx = html.index(ticket)
+        return html[idx:html.index('</tr>', idx)]
+
+    row_unpaid = _row_for(t_unpaid)
+    assert '>Unpaid</span>' in row_unpaid
+    assert 'Bal:' in row_unpaid and '700.00' in row_unpaid
+
+    row_paid_clean = _row_for(t_paid_clean)
+    assert '>Paid</span>' in row_paid_clean
+    assert 'Bal:' not in row_paid_clean
+
+    row_paid_bal = _row_for(t_paid_bal)
+    assert '>Paid</span>' in row_paid_bal
+    assert 'Bal:' in row_paid_bal and '200.00' in row_paid_bal
