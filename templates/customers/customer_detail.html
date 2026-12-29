@@ -157,8 +157,9 @@
     </div>
 </div>
 
-<!-- Department Management (for Business/Government customers) -->
-{% if customer.customer_type in ['Business', 'Government'] %}
+<!-- Department Management (for Business/Government customers or customers with departments) -->
+{% set show_departments = (customer.customer_type in ['Business', 'Government'] or customer.departments) %}
+{% if show_departments %}
 <div class="row mb-4">
     <div class="col-lg-12">
         <div class="card border-0 shadow-sm">
@@ -247,7 +248,7 @@
                             <th>Status</th>
                             <th>Received</th>
                             <th>Released</th>
-                            {% if customer.customer_type in ['Business', 'Government'] %}<th>Department</th>{% endif %}
+                            {% if show_departments %}<th>Department</th>{% endif %}
                             <th>Total Cost</th>
                             <th>Payment</th>
                             <th>Actions</th>
@@ -282,13 +283,29 @@
                                 <span class="text-muted">—</span>
                                 {% endif %}
                             </td>
-                            {% if customer.customer_type in ['Business', 'Government'] %}
-                            <td>
-                                {% if repair.department %}
-                                    <small>{{ repair.department.name }}</small>
-                                {% else %}
-                                    <small class="text-muted">—</small>
-                                {% endif %}
+                            {% if show_departments %}
+                            <td class="text-nowrap repair-dept-cell">
+                                <div class="d-inline-flex align-items-center gap-1 repair-dept-display">
+                                    <small class="repair-dept-text {% if not repair.department %}text-muted{% endif %}">{{ repair.department.name if repair.department else '—' }}</small>
+                                    <span class="repair-dept-status small text-success d-none" title="Saved"><i class="bi bi-check-circle-fill"></i></span>
+                                </div>
+                                <div class="d-none repair-dept-editor">
+                                    <select class="form-select form-select-sm repair-dept-select"
+                                            style="min-width: 150px; max-width: 210px;"
+                                            data-customer-id="{{ customer.id }}"
+                                            data-repair-id="{{ repair.id }}"
+                                            data-current-dept-id="{{ repair.department_id or '' }}"
+                                            aria-label="Department for {{ repair.ticket_number }}">
+                                        <option value="">— No Department —</option>
+                                        {% for dept in active_departments %}
+                                        <option value="{{ dept.id }}" {% if repair.department_id == dept.id %}selected{% endif %}>{{ dept.name }}</option>
+                                        {% endfor %}
+                                        {% if repair.department and not repair.department.is_active %}
+                                        <option value="{{ repair.department.id }}" selected>{{ repair.department.name }} (Inactive)</option>
+                                        {% endif %}
+                                        <option value="__new__">+ Add new department...</option>
+                                    </select>
+                                </div>
                             </td>
                             {% endif %}
                             <td><strong>{{ repair.total_cost|currency }}</strong></td>
@@ -301,10 +318,20 @@
                                     <span class="badge bg-danger">Pending</span>
                                 {% endif %}
                             </td>
-                            <td>
-                                <a href="{{ url_for('repairs.repair_detail', device_id=repair.id, back_url=url_for('customers.customer_detail', customer_id=customer.id)) }}" class="btn btn-sm btn-outline-primary">
-                                    <i class="bi bi-eye"></i> View
-                                </a>
+                            <td class="text-nowrap">
+                                <div class="d-inline-flex align-items-center gap-1">
+                                    <a href="{{ url_for('repairs.repair_detail', device_id=repair.id, back_url=url_for('customers.customer_detail', customer_id=customer.id)) }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i> View
+                                    </a>
+                                    {% if show_departments %}
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-secondary repair-dept-edit-btn"
+                                            title="Edit Department"
+                                            aria-label="Edit department for {{ repair.ticket_number }}">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </button>
+                                    {% endif %}
+                                </div>
                             </td>
                         </tr>
                         {% endfor %}
@@ -648,6 +675,151 @@ function setPurchaseData(saleId, invoiceNo) {
     // Build the URL directly without using url_for with placeholders
     document.getElementById('deletePurchaseForm').action = `/sales/${saleId}/delete`;
 }
+
+async function saveRepairDepartmentSelect(select) {
+    if (!select || select.dataset.saving === '1') return;
+
+    const cell = select.closest('.repair-dept-cell');
+    const displayWrap = cell ? cell.querySelector('.repair-dept-display') : null;
+    const editorWrap = cell ? cell.querySelector('.repair-dept-editor') : null;
+    const textEl = cell ? cell.querySelector('.repair-dept-text') : null;
+    const statusIcon = cell ? cell.querySelector('.repair-dept-status') : null;
+
+    const customerId = select.dataset.customerId;
+    const repairId = select.dataset.repairId;
+    const prevValue = select.dataset.currentDeptId || '';
+    const selectedValue = select.value;
+
+    // If nothing changed, just close the editor cleanly
+    if (selectedValue === prevValue) {
+        if (editorWrap) editorWrap.classList.add('d-none');
+        if (displayWrap) displayWrap.classList.remove('d-none');
+        return;
+    }
+
+    let payload = {};
+    if (selectedValue === '__new__') {
+        const entered = window.prompt('Enter new department name (e.g., Tourism Department):');
+        const trimmed = (entered || '').trim();
+        if (!trimmed) {
+            select.value = prevValue;
+            if (editorWrap) editorWrap.classList.add('d-none');
+            if (displayWrap) displayWrap.classList.remove('d-none');
+            return;
+        }
+        payload = { new_department_name: trimmed };
+    } else {
+        payload = { department_id: selectedValue ? Number(selectedValue) : null };
+    }
+
+    select.dataset.saving = '1';
+    select.disabled = true;
+    try {
+        const res = await fetch(`/customers/${encodeURIComponent(customerId)}/repairs/${encodeURIComponent(repairId)}/department`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+            throw new Error(data.message || 'Failed to update department');
+        }
+
+        const newIdStr = data.department_id ? String(data.department_id) : '';
+
+        // If a new department was created (or matched), ensure it exists in every dropdown on the page
+        if (newIdStr && data.department_name) {
+            document.querySelectorAll('.repair-dept-select').forEach(function(sel) {
+                const exists = Array.from(sel.options).some(function(opt) { return opt.value === newIdStr; });
+                if (!exists) {
+                    const opt = document.createElement('option');
+                    opt.value = newIdStr;
+                    opt.textContent = data.department_name;
+                    const addNewOpt = sel.querySelector('option[value="__new__"]');
+                    if (addNewOpt) {
+                        sel.insertBefore(opt, addNewOpt);
+                    } else {
+                        sel.appendChild(opt);
+                    }
+                }
+            });
+        }
+
+        select.value = newIdStr;
+        select.dataset.currentDeptId = newIdStr;
+        if (textEl) {
+            textEl.textContent = data.department_name || '—';
+            textEl.classList.toggle('text-muted', !data.department_name);
+        }
+        if (editorWrap) editorWrap.classList.add('d-none');
+        if (displayWrap) displayWrap.classList.remove('d-none');
+        if (statusIcon) {
+            statusIcon.classList.remove('d-none');
+            setTimeout(function() {
+                statusIcon.classList.add('d-none');
+            }, 1800);
+        }
+    } catch (err) {
+        alert('Error updating department: ' + (err.message || err));
+        select.value = prevValue;
+        if (editorWrap) editorWrap.classList.add('d-none');
+        if (displayWrap) displayWrap.classList.remove('d-none');
+    } finally {
+        select.disabled = false;
+        delete select.dataset.saving;
+    }
+}
+
+document.addEventListener('click', function(e) {
+    const editBtn = e.target.closest('.repair-dept-edit-btn');
+    if (editBtn) {
+        const row = editBtn.closest('tr');
+        const cell = row ? row.querySelector('.repair-dept-cell') : null;
+        if (!cell) return;
+
+        // Auto-save & close any other open department editor first
+        document.querySelectorAll('.repair-dept-editor:not(.d-none)').forEach(function(openEditor) {
+            if (openEditor.closest('.repair-dept-cell') !== cell) {
+                const openSel = openEditor.querySelector('.repair-dept-select');
+                if (openSel) saveRepairDepartmentSelect(openSel);
+            }
+        });
+
+        const displayWrap = cell.querySelector('.repair-dept-display');
+        const editorWrap = cell.querySelector('.repair-dept-editor');
+        const select = cell.querySelector('.repair-dept-select');
+        if (displayWrap) displayWrap.classList.add('d-none');
+        if (editorWrap) editorWrap.classList.remove('d-none');
+        if (select) select.focus();
+        return;
+    }
+
+    // Clicking anywhere outside an open department editor auto-saves and closes it
+    if (!e.target.closest('.repair-dept-editor')) {
+        document.querySelectorAll('.repair-dept-editor:not(.d-none)').forEach(function(openEditor) {
+            const openSel = openEditor.querySelector('.repair-dept-select');
+            if (openSel) saveRepairDepartmentSelect(openSel);
+        });
+    }
+});
+
+document.addEventListener('change', function(e) {
+    const select = e.target.closest('.repair-dept-select');
+    if (!select) return;
+    saveRepairDepartmentSelect(select);
+});
+
+document.addEventListener('focusout', function(e) {
+    const select = e.target.closest('.repair-dept-select');
+    if (!select) return;
+    const editorWrap = select.closest('.repair-dept-editor');
+    if (editorWrap && !editorWrap.classList.contains('d-none')) {
+        saveRepairDepartmentSelect(select);
+    }
+});
 </script>
 
 <!-- Delete Confirmation Modal -->

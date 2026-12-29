@@ -175,11 +175,18 @@ def customer_detail(customer_id: int):
     total_spent = _dec(total_repairs_spent) + _dec(total_sales_spent)
     balance_due = _dec(repairs_balance) + sales_balance
 
+    active_departments = (
+        Department.query.filter_by(customer_id=customer_id, is_active=True)
+        .order_by(Department.name.asc())
+        .all()
+    )
+
     return render_template(
         "customers/customer_detail.html",
         customer=customer,
         repairs=repairs,
         sales=sales,
+        active_departments=active_departments,
         stats={
             "total_repairs": int(total_repairs or 0),
             "completed_repairs": int(completed_repairs or 0),
@@ -664,4 +671,70 @@ def delete_department(customer_id: int, dept_id: int):
     db.session.commit()
     
     return "", 204
+
+
+@customers_bp.route("/<int:customer_id>/repairs/<int:device_id>/department", methods=["POST"])
+@login_required
+@roles_required("ADMIN", "TECH", "SALES")
+def update_repair_department(customer_id: int, device_id: int):
+    """Assign, change, create, or clear the department for a customer's repair ticket."""
+    if not _tech_can_access_customer(customer_id):
+        return jsonify({"success": False, "message": "Permission denied."}), 403
+
+    customer = Customer.query.get_or_404(customer_id)
+    device = Device.query.filter_by(id=device_id, customer_id=customer.id).first_or_404()
+
+    data = request.get_json(silent=True)
+    if data is None:
+        data = request.form
+
+    new_dept_name = (data.get("new_department_name") or "").strip()
+    created_dept = None
+    dept = None
+
+    if new_dept_name:
+        # Reuse existing department (case-insensitive) for this customer if present
+        existing = (
+            Department.query.filter(
+                Department.customer_id == customer.id,
+                func.lower(Department.name) == new_dept_name.lower(),
+            ).first()
+        )
+        if existing:
+            existing.is_active = True
+            dept = existing
+        else:
+            dept = Department(
+                customer_id=customer.id,
+                name=new_dept_name,
+                is_active=True,
+            )
+            db.session.add(dept)
+            db.session.flush()
+            created_dept = {"id": dept.id, "name": dept.name}
+        device.department_id = dept.id
+    else:
+        raw_dept_id = data.get("department_id")
+        if raw_dept_id in (None, "", "null"):
+            device.department_id = None
+        else:
+            try:
+                dept_id_int = int(raw_dept_id)
+            except (TypeError, ValueError):
+                return jsonify({"success": False, "message": "Invalid department ID."}), 400
+            dept = Department.query.filter_by(id=dept_id_int, customer_id=customer.id).first()
+            if not dept:
+                return jsonify({"success": False, "message": "Selected department does not belong to this customer."}), 400
+            device.department_id = dept.id
+
+    device.touch()
+    db.session.commit()
+
+    return jsonify({
+        "success": True,
+        "device_id": device.id,
+        "department_id": device.department_id,
+        "department_name": dept.name if dept else "",
+        "created_department": created_dept,
+    })
 

@@ -93,17 +93,49 @@
                 <h5 class="mb-0"><i class="bi bi-laptop"></i> Device Information</h5>
             </div>
             <div class="card-body">
-                {% if device.department %}
-                <div class="alert alert-info mb-3" role="alert">
-                    <i class="bi bi-building"></i> <strong>Department:</strong> {{ device.department.name }}
-                    {% if device.department.contact_person %}
-                    <br><small><strong>Contact Person:</strong> {{ device.department.contact_person }}</small>
-                    {% endif %}
-                    {% if device.department.phone %}
-                    <br><small><strong>Phone:</strong> {{ device.department.phone }}</small>
-                    {% endif %}
-                    {% if device.department.email %}
-                    <br><small><strong>Email:</strong> {{ device.department.email }}</small>
+                {% if device.owner and (device.owner.customer_type in ['Business', 'Government'] or device.owner.departments) %}
+                <div class="alert alert-info mb-3 py-2" role="alert">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span>
+                                <i class="bi bi-building me-1"></i><strong>Department:</strong>
+                                <span id="repair-detail-dept-label">{{ device.department.name if device.department else 'None assigned' }}</span>
+                            </span>
+                            <span id="repair-detail-dept-saved" class="small text-success d-none" title="Saved"><i class="bi bi-check-circle-fill"></i></span>
+                        </div>
+                        <div class="d-flex align-items-center gap-1">
+                            <button type="button"
+                                    id="repair-detail-dept-edit-btn"
+                                    class="btn btn-link btn-sm p-0 text-primary"
+                                    title="Edit Department"
+                                    aria-label="Edit department">
+                                <i class="bi bi-pencil-square"></i>
+                            </button>
+                            <div id="repair-detail-dept-editor" class="d-flex align-items-center gap-1 d-none">
+                                <select id="repair-detail-dept-select"
+                                        class="form-select form-select-sm"
+                                        style="min-width: 180px; max-width: 240px;"
+                                        data-customer-id="{{ device.customer_id }}"
+                                        data-repair-id="{{ device.id }}"
+                                        data-current-dept-id="{{ device.department_id or '' }}"
+                                        aria-label="Change department for this repair">
+                                    <option value="">— No Department —</option>
+                                    {% for dept in device.owner.departments|sort(attribute='name') %}
+                                    {% if dept.is_active or device.department_id == dept.id %}
+                                    <option value="{{ dept.id }}" {% if device.department_id == dept.id %}selected{% endif %}>{{ dept.name }}{% if not dept.is_active %} (Inactive){% endif %}</option>
+                                    {% endif %}
+                                    {% endfor %}
+                                    <option value="__new__">+ Add new department...</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    {% if device.department and (device.department.contact_person or device.department.phone or device.department.email) %}
+                    <div class="mt-1 small">
+                        {% if device.department.contact_person %}<span class="me-2"><strong>Contact:</strong> {{ device.department.contact_person }}</span>{% endif %}
+                        {% if device.department.phone %}<span class="me-2"><strong>Phone:</strong> {{ device.department.phone }}</span>{% endif %}
+                        {% if device.department.email %}<span><strong>Email:</strong> {{ device.department.email }}</span>{% endif %}
+                    </div>
                     {% endif %}
                 </div>
                 {% endif %}
@@ -1176,6 +1208,115 @@
                 alert('Error removing part: ' + err.message);
             }
         });
+
+        // Inline Department change handler on Repair Detail (auto-save on change or outside click)
+        const detailDeptSelect = document.getElementById('repair-detail-dept-select');
+        const detailDeptEditBtn = document.getElementById('repair-detail-dept-edit-btn');
+        const detailDeptEditor = document.getElementById('repair-detail-dept-editor');
+
+        async function saveDetailDepartment() {
+            if (!detailDeptSelect || detailDeptSelect.dataset.saving === '1') return;
+
+            const customerId = detailDeptSelect.dataset.customerId;
+            const repairId = detailDeptSelect.dataset.repairId;
+            const prevValue = detailDeptSelect.dataset.currentDeptId || '';
+            const selectedValue = detailDeptSelect.value;
+            const savedIcon = document.getElementById('repair-detail-dept-saved');
+            const labelEl = document.getElementById('repair-detail-dept-label');
+
+            if (selectedValue === prevValue) {
+                if (detailDeptEditor) detailDeptEditor.classList.add('d-none');
+                if (detailDeptEditBtn) detailDeptEditBtn.classList.remove('d-none');
+                return;
+            }
+
+            let payload = {};
+            if (selectedValue === '__new__') {
+                const entered = window.prompt('Enter new department name (e.g., Tourism Department):');
+                const trimmed = (entered || '').trim();
+                if (!trimmed) {
+                    detailDeptSelect.value = prevValue;
+                    if (detailDeptEditor) detailDeptEditor.classList.add('d-none');
+                    if (detailDeptEditBtn) detailDeptEditBtn.classList.remove('d-none');
+                    return;
+                }
+                payload = { new_department_name: trimmed };
+            } else {
+                payload = { department_id: selectedValue ? Number(selectedValue) : null };
+            }
+
+            detailDeptSelect.dataset.saving = '1';
+            detailDeptSelect.disabled = true;
+            try {
+                const res = await fetch(`/customers/${encodeURIComponent(customerId)}/repairs/${encodeURIComponent(repairId)}/department`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.success) {
+                    throw new Error(data.message || 'Failed to update department');
+                }
+
+                const newIdStr = data.department_id ? String(data.department_id) : '';
+                if (newIdStr && data.department_name) {
+                    const exists = Array.from(detailDeptSelect.options).some(opt => opt.value === newIdStr);
+                    if (!exists) {
+                        const opt = document.createElement('option');
+                        opt.value = newIdStr;
+                        opt.textContent = data.department_name;
+                        const addNewOpt = detailDeptSelect.querySelector('option[value="__new__"]');
+                        if (addNewOpt) detailDeptSelect.insertBefore(opt, addNewOpt);
+                        else detailDeptSelect.appendChild(opt);
+                    }
+                }
+
+                detailDeptSelect.value = newIdStr;
+                detailDeptSelect.dataset.currentDeptId = newIdStr;
+                if (labelEl) labelEl.textContent = data.department_name || 'None assigned';
+                if (detailDeptEditor) detailDeptEditor.classList.add('d-none');
+                if (detailDeptEditBtn) detailDeptEditBtn.classList.remove('d-none');
+                if (savedIcon) {
+                    savedIcon.classList.remove('d-none');
+                    setTimeout(() => {
+                        savedIcon.classList.add('d-none');
+                    }, 1800);
+                }
+            } catch (err) {
+                alert('Error updating department: ' + (err.message || err));
+                detailDeptSelect.value = prevValue;
+                if (detailDeptEditor) detailDeptEditor.classList.add('d-none');
+                if (detailDeptEditBtn) detailDeptEditBtn.classList.remove('d-none');
+            } finally {
+                detailDeptSelect.disabled = false;
+                delete detailDeptSelect.dataset.saving;
+            }
+        }
+
+        if (detailDeptEditBtn && detailDeptEditor && detailDeptSelect) {
+            detailDeptEditBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                detailDeptEditBtn.classList.add('d-none');
+                detailDeptEditor.classList.remove('d-none');
+                detailDeptSelect.focus();
+            });
+
+            detailDeptSelect.addEventListener('change', saveDetailDepartment);
+            detailDeptSelect.addEventListener('blur', function () {
+                if (!detailDeptEditor.classList.contains('d-none')) {
+                    saveDetailDepartment();
+                }
+            });
+
+            document.addEventListener('click', function (e) {
+                if (!detailDeptEditor.classList.contains('d-none') && !e.target.closest('#repair-detail-dept-editor') && !e.target.closest('#repair-detail-dept-edit-btn')) {
+                    saveDetailDepartment();
+                }
+            });
+        }
 
         // Technician assignment handling
         const saveTechBtn = document.getElementById('save-technician-btn');

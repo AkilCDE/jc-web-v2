@@ -458,3 +458,121 @@ def test_repairs_table_replaces_priority_with_payment_and_balance_due(app, logge
     row_paid_bal = _row_for(t_paid_bal)
     assert '>Paid</span>' in row_paid_bal
     assert 'Bal:' in row_paid_bal and '200.00' in row_paid_bal
+
+
+def test_customer_repair_history_department_is_editable(app, logged_in_client):
+    """Customer Repair History and Repair Detail allow assigning, changing, creating, and clearing a repair's department."""
+    import uuid
+    from app.models.customer import Customer, Department
+
+    client = logged_in_client
+    uid = uuid.uuid4().hex[:6]
+
+    with app.app_context():
+        lgu = Customer(
+            customer_code=f"LGU-{uid}",
+            name=f"LGU Panglao {uid}",
+            business_name="LGU Panglao",
+            customer_type="Government",
+            phone="09170001111",
+        )
+        other_cust = Customer(
+            customer_code=f"OTH-{uid}",
+            name=f"Other Org {uid}",
+            customer_type="Business",
+            phone="09170002222",
+        )
+        db.session.add_all([lgu, other_cust])
+        db.session.flush()
+
+        dept_tourism = Department(customer_id=lgu.id, name="Tourism Department", is_active=True)
+        dept_mayor = Department(customer_id=lgu.id, name="Mayor's Office", is_active=True)
+        dept_other = Department(customer_id=other_cust.id, name="Other Dept", is_active=True)
+        db.session.add_all([dept_tourism, dept_mayor, dept_other])
+        db.session.flush()
+
+        # Repair initially created with no department (and even marked Completed/Paid)
+        dev = Device(
+            ticket_number=f"T-DEPT-{uid}",
+            customer_id=lgu.id,
+            department_id=None,
+            device_type="printer",
+            issue_description="no dept initially",
+            status="Completed",
+            is_archived=True,
+            payment_status="Paid",
+        )
+        db.session.add(dev)
+        db.session.commit()
+
+        lgu_id = lgu.id
+        dev_id = dev.id
+        tourism_id = dept_tourism.id
+        mayor_id = dept_mayor.id
+        other_dept_id = dept_other.id
+
+    # 1. Customer detail Repair History renders editable department dropdown
+    rv_cust = client.get(f"/customers/{lgu_id}")
+    assert rv_cust.status_code == 200
+    cust_html = rv_cust.data.decode("utf-8")
+    assert "repair-dept-select" in cust_html
+    assert "Tourism Department" in cust_html
+    assert "Mayor&#39;s Office" in cust_html or "Mayor's Office" in cust_html
+    assert "+ Add new department..." in cust_html
+
+    # 2. Repair detail also renders inline editable department selector
+    rv_rep = client.get(f"/repairs/{dev_id}")
+    assert rv_rep.status_code == 200
+    assert 'id="repair-detail-dept-select"' in rv_rep.data.decode("utf-8")
+
+    # 3. Assign Tourism Department
+    r1 = client.post(
+        f"/customers/{lgu_id}/repairs/{dev_id}/department",
+        json={"department_id": tourism_id},
+    )
+    assert r1.status_code == 200
+    d1 = r1.get_json()
+    assert d1["success"] is True
+    assert d1["department_id"] == tourism_id
+    assert d1["department_name"] == "Tourism Department"
+
+    # 4. Change to Mayor's Office
+    r2 = client.post(
+        f"/customers/{lgu_id}/repairs/{dev_id}/department",
+        json={"department_id": mayor_id},
+    )
+    assert r2.status_code == 200
+    assert r2.get_json()["department_id"] == mayor_id
+
+    # 5. Create and assign a brand-new department inline
+    r3 = client.post(
+        f"/customers/{lgu_id}/repairs/{dev_id}/department",
+        json={"new_department_name": "Municipal Health Office"},
+    )
+    assert r3.status_code == 200
+    d3 = r3.get_json()
+    assert d3["success"] is True
+    assert d3["department_name"] == "Municipal Health Office"
+    assert d3["created_department"] is not None
+
+    # 6. Reject department belonging to a different customer
+    r_bad = client.post(
+        f"/customers/{lgu_id}/repairs/{dev_id}/department",
+        json={"department_id": other_dept_id},
+    )
+    assert r_bad.status_code == 400
+    assert r_bad.get_json()["success"] is False
+
+    # 7. Clear department back to None
+    r_clear = client.post(
+        f"/customers/{lgu_id}/repairs/{dev_id}/department",
+        json={"department_id": None},
+    )
+    assert r_clear.status_code == 200
+    assert r_clear.get_json()["department_id"] is None
+
+    with app.app_context():
+        refreshed = Device.query.get(dev_id)
+        assert refreshed.department_id is None
+        created = Department.query.filter_by(customer_id=lgu_id, name="Municipal Health Office").first()
+        assert created is not None
