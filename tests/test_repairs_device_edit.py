@@ -576,3 +576,72 @@ def test_customer_repair_history_department_is_editable(app, logged_in_client):
         assert refreshed.department_id is None
         created = Department.query.filter_by(customer_id=lgu_id, name="Municipal Health Office").first()
         assert created is not None
+
+    # 8. Also test editing department via Repair Management -> Edit device details form
+    with app.app_context():
+        dev_edit = Device(
+            ticket_number=f"T-DEPT-EDIT-{uid}",
+            customer_id=lgu_id,
+            department_id=None,
+            device_type="laptop",
+            issue_description="edit details dept test",
+            status="Repairing",
+            is_archived=False,
+            payment_status="Pending",
+        )
+        db.session.add(dev_edit)
+        db.session.commit()
+        dev_edit_id = dev_edit.id
+
+    rv_edit_page = client.get(f"/repairs/{dev_edit_id}")
+    assert rv_edit_page.status_code == 200
+    edit_html = rv_edit_page.data.decode("utf-8")
+    assert 'name="department_id"' in edit_html
+    assert 'name="new_department_name"' in edit_html
+
+    # Assign existing department via Edit device details
+    r_ed1 = client.post(
+        f"/repairs/{dev_edit_id}/update-details",
+        data={
+            "device_type": "laptop",
+            "brand": "Dell",
+            "issue_description": "edit details dept test",
+            "department_id": str(tourism_id),
+        },
+        follow_redirects=True,
+    )
+    assert r_ed1.status_code == 200
+    with app.app_context():
+        assert Device.query.get(dev_edit_id).department_id == tourism_id
+
+    # Create and assign a new department via Edit device details
+    r_ed2 = client.post(
+        f"/repairs/{dev_edit_id}/update-details",
+        data={
+            "device_type": "laptop",
+            "brand": "Dell",
+            "issue_description": "edit details dept test",
+            "new_department_name": "Engineering Office",
+        },
+        follow_redirects=True,
+    )
+    assert r_ed2.status_code == 200
+    with app.app_context():
+        eng = Department.query.filter_by(customer_id=lgu_id, name="Engineering Office").first()
+        assert eng is not None
+        assert Device.query.get(dev_edit_id).department_id == eng.id
+
+    # Clear department via Edit device details
+    r_ed3 = client.post(
+        f"/repairs/{dev_edit_id}/update-details",
+        data={
+            "device_type": "laptop",
+            "brand": "Dell",
+            "issue_description": "edit details dept test",
+            "department_id": "",
+        },
+        follow_redirects=True,
+    )
+    assert r_ed3.status_code == 200
+    with app.app_context():
+        assert Device.query.get(dev_edit_id).department_id is None

@@ -203,6 +203,28 @@
                                 <input name="accessories" class="form-control"
                                     value="{{ form_data.get('accessories') if form_data else (device.accessories or '') }}">
                             </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label">Department</label>
+                                <select name="department_id" id="edit_department_id" class="form-select">
+                                    <option value="">— No Department —</option>
+                                    {% if device.owner and device.owner.departments %}
+                                    {% for dept in device.owner.departments|sort(attribute='name') %}
+                                    {% if dept.is_active or device.department_id == dept.id %}
+                                    <option value="{{ dept.id }}" {% if (form_data and form_data.get('department_id')|string == dept.id|string) or (not form_data and device.department_id == dept.id) %}selected{% endif %}>
+                                        {{ dept.name }}{% if not dept.is_active %} (Inactive){% endif %}
+                                    </option>
+                                    {% endif %}
+                                    {% endfor %}
+                                    {% endif %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Or Add New Department</label>
+                                <input name="new_department_name" class="form-control"
+                                    value="{{ form_data.get('new_department_name') if form_data else '' }}"
+                                    placeholder="Optional: type new department name...">
+                            </div>
                         </div>
 
                         <div class="mt-3">

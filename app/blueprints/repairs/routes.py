@@ -760,6 +760,45 @@ def update_device_details(device_id: int):
     device.device_age = (request.form.get('device_age') or '').strip() or device.device_age
     device.accessories = (request.form.get('accessories') or '').strip() or device.accessories
 
+    # Optional department update (supports selecting existing or creating a new department for this customer)
+    new_dept_name = (request.form.get('new_department_name') or '').strip()
+    if new_dept_name:
+        from app.models.customer import Department
+        existing_dept = (
+            Department.query.filter(
+                Department.customer_id == device.customer_id,
+                db.func.lower(Department.name) == new_dept_name.lower(),
+            ).first()
+        )
+        if existing_dept:
+            existing_dept.is_active = True
+            device.department_id = existing_dept.id
+        else:
+            new_dept = Department(
+                customer_id=device.customer_id,
+                name=new_dept_name,
+                is_active=True,
+            )
+            db.session.add(new_dept)
+            db.session.flush()
+            device.department_id = new_dept.id
+    elif 'department_id' in request.form:
+        raw_dept_id = (request.form.get('department_id') or '').strip()
+        if not raw_dept_id:
+            device.department_id = None
+        else:
+            from app.models.customer import Department
+            try:
+                dept_id_int = int(raw_dept_id)
+            except (TypeError, ValueError):
+                flash('Invalid department selected.', 'danger')
+                return redirect(url_for('repairs.repair_detail', device_id=device.id))
+            dept = Department.query.filter_by(id=dept_id_int, customer_id=device.customer_id).first()
+            if not dept:
+                flash('Selected department does not belong to this customer.', 'danger')
+                return redirect(url_for('repairs.repair_detail', device_id=device.id))
+            device.department_id = dept.id
+
     device.touch()
     db.session.commit()
     flash('Device details updated.', 'success')
